@@ -1,0 +1,28 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  module_id:
+    type: string
+    format: uuid
+  title:
+    type: string
+  position:
+    type: integer
+  creator:
+    $ref: './user.yml'
+  module:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      title:
+        type: string
+  created_at:
+    type: string
+    format: date-time
+  updated_at:
+    type: string
+    format: date-time

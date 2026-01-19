@@ -1,0 +1,57 @@
+post:
+  tags: [Membership]
+  summary: Add member to course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [user_ids]
+          properties:
+            user_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+  responses:
+    '201':
+      description: Member added
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              message:
+                type: string
+            
+    '400':
+      $ref: '../responses/bad-request.yml'
+
+delete:
+  tags: [Membership]
+  summary: Remove member from course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [user_ids]
+          properties:
+            user_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+  responses:
+    '204':
+      description: Member removed
+    '400':
+      $ref: '../responses/bad-request.yml'

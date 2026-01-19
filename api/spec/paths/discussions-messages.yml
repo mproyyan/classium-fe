@@ -1,0 +1,37 @@
+post:
+  tags: [Discussions]
+  summary: Post discussion message
+  parameters:
+    - $ref: '../parameters/discussion-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [content]
+          properties:
+            content:
+              type: string
+  responses:
+    '201':
+      description: Message created
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/discussion-message.yml'
+
+get:
+  tags: [Discussions]
+  summary: Get discussion messages
+  parameters:
+    - $ref: '../parameters/discussion-id.yml'
+  responses:
+    '200':
+      description: List discussion messages
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../schemas/discussion-message.yml'

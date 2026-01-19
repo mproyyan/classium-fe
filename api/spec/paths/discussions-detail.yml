@@ -1,0 +1,44 @@
+get:
+  tags: [Discussions]
+  summary: Get discussion detail
+  parameters:
+    - $ref: '../parameters/discussion-id.yml'
+  responses:
+    '200':
+      description: Discussion detail
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/discussion.yml'
+
+patch:
+  tags: [Discussions]
+  summary: Update discussion
+  parameters:
+    - $ref: '../parameters/discussion-id.yml'
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            title:
+              type: string
+            status:
+              type: string
+  responses:
+    '200':
+      description: Discussion updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/discussion.yml'
+
+delete:
+  tags: [Discussions]
+  summary: Delete discussion
+  parameters:
+    - $ref: '../parameters/discussion-id.yml'
+  responses:
+    '204':
+      description: Discussion deleted

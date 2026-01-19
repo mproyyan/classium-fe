@@ -1,0 +1,74 @@
+post:
+  tags: [Modules]
+  summary: Create module
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+  responses:
+    '201':
+      description: Module created
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/module.yml'
+    '400':
+      $ref: '../responses/bad-request.yml'
+
+get:
+  tags: [Modules]
+  summary: List modules by course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  responses:
+    '200':
+      description: List of modules
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../schemas/module.yml'
+
+put:
+  tags: [Modules]
+  summary: Reorder modules
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [order]
+          properties:
+            order:
+              type: array
+              items:
+                type: string
+                format: uuid
+        example:
+          order: ["7ba6b333-6629-456d-b80c-0744654b5001", "7ba6b333-6629-456d-b80c-0744654b5000"]
+  responses:
+    '200':
+      description: Module order updated
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              message:
+                type: string

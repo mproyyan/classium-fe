@@ -1,0 +1,11 @@
+delete:
+  tags: [Membership]
+  summary: Remove member from course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - $ref: '../parameters/user-id.yml'
+  responses:
+    '204':
+      description: Member removed
+    '404':
+      $ref: '../responses/not-found.yml'

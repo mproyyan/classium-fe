@@ -1,0 +1,10 @@
+description: Resource Not Found
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/error-response.yml'
+    example:
+      error:
+        code: "RESOURCE_NOT_FOUND"
+        message: "Data yang Anda cari tidak ditemukan"
+        details: null

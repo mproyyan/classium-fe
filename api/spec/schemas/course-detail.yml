@@ -1,0 +1,17 @@
+allOf:
+  - $ref: './course.yml'
+  - type: object
+    properties:
+      owner:
+        $ref: './user.yml'
+      modules:
+        type: array
+        items:
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            position:
+              type: integer

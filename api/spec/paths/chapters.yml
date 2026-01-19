@@ -1,0 +1,61 @@
+post:
+  tags: [Chapters]
+  summary: Create chapter
+  parameters:
+    - $ref: '../parameters/module-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [title, content]
+          properties:
+            title:
+              type: string
+            content:
+              type: string
+  responses:
+    '201':
+      description: Chapter created
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/chapter-create.yml'
+
+get:
+  tags: [Chapters]
+  summary: List chapters
+  parameters:
+    - $ref: '../parameters/module-id.yml'
+  responses:
+    '200':
+      description: List of chapters
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../schemas/chapter.yml'
+
+put:
+  tags: [Chapters]
+  summary: Reorder chapters
+  parameters:
+    - $ref: '../parameters/module-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [order]
+          properties:
+            order:
+              type: array
+              items:
+                type: string
+                format: uuid
+  responses:
+    '200':
+      description: Chapter order updated

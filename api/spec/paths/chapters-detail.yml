@@ -1,0 +1,48 @@
+get:
+  tags: [Chapters]
+  summary: Get chapter detail
+  parameters:
+    - $ref: '../parameters/chapter-id.yml'
+  responses:
+    '200':
+      description: Chapter detail
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/chapter-detail.yml'
+    '404':
+      $ref: '../responses/not-found.yml'
+
+patch:
+  tags: [Chapters]
+  summary: Update chapter
+  parameters:
+    - $ref: '../parameters/chapter-id.yml'
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            title:
+              type: string
+            content:
+              type: string
+  responses:
+    '200':
+      description: Chapter updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/chapter-detail.yml'
+
+delete:
+  tags: [Chapters]
+  summary: Delete chapter
+  parameters:
+    - $ref: '../parameters/chapter-id.yml'
+  responses:
+    '204':
+      description: Chapter deleted
+    '404':
+      $ref: '../responses/not-found.yml'

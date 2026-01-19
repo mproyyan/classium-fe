@@ -1,0 +1,10 @@
+description: Unauthorized
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/error-response.yml'
+    example:
+      error:
+        code: "UNAUTHORIZED"
+        message: "Sesi tidak valid atau telah berakhir"
+        details: null

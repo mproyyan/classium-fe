@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Classium API
+  description: Classium API documentation
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Courses
+  - name: Modules
+  - name: Chapters
+  - name: Membership
+  - name: Discussions
+  - name: Users
+  - name: Roles
+
+paths:
+  # Courses
+  /courses:
+    $ref: './paths/courses.yml'
+  /courses/{courseId}:
+    $ref: './paths/courses-detail.yml'
+
+  # Modules
+  /courses/{courseId}/modules:
+    $ref: './paths/modules.yml'
+  /courses/{courseId}/modules/{moduleId}:
+    $ref: './paths/modules-detail.yml'
+
+  # Chapters
+  /modules/{moduleId}/chapters:
+    $ref: './paths/chapters.yml'
+  /modules/{moduleId}/chapters/{chapterId}:
+    $ref: './paths/chapters-detail.yml'
+
+  # Membership
+  /courses/{courseId}/members:
+    $ref: './paths/members.yml'
+  /courses/{courseId}/staff/{userId}/roles:
+    $ref: './paths/staff-roles.yml'
+  /courses/{courseId}/participants/{userId}/ban:
+    $ref: './paths/participants-ban.yml'
+  /courses/{courseId}/participants/{userId}/unban:
+    $ref: './paths/participants-unban.yml'
+
+  # Discussions
+  /chapters/{chapterId}/discussions:
+    $ref: './paths/discussions.yml'
+  /discussions/{discussionId}:
+    $ref: './paths/discussions-detail.yml'
+  /discussions/{discussionId}/messages:
+    $ref: './paths/discussions-messages.yml'
+  /discussions/{discussionId}/messages/{messageId}:
+    $ref: './paths/discussions-messages-detail.yml'
+
+  # Users
+  /users:
+    $ref: './paths/users.yml'
+
+  # Roles
+  /roles:
+    $ref: './paths/roles.yml'
+  /roles/{roleId}/permissions:
+    $ref: './paths/roles-permissions.yml'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CourseId:
+      $ref: './parameters/course-id.yml'
+    ModuleId:
+      $ref: './parameters/module-id.yml'
+    ChapterId:
+      $ref: './parameters/chapter-id.yml'
+    DiscussionId:
+      $ref: './parameters/discussion-id.yml'
+    MessageId:
+      $ref: './parameters/message-id.yml'
+    UserId:
+      $ref: './parameters/user-id.yml'
+
+  responses:
+    BadRequest:
+      $ref: './responses/bad-request.yml'
+    Unauthorized:
+      $ref: './responses/unauthorize.yml'
+    Forbidden:
+      $ref: './responses/forbidden.yml'
+    NotFound:
+      $ref: './responses/not-found.yml'
+
+  schemas:
+    ErrorResponse:
+      $ref: './schemas/error-response.yml'
+    User:
+      $ref: './schemas/user.yml'
+    Course:
+      $ref: './schemas/course.yml'
+    CourseDetail:
+      $ref: './schemas/course-detail.yml'
+    Module:
+      $ref: './schemas/module.yml'
+    ModuleDetail:
+      $ref: './schemas/module-detail.yml'
+    Chapter:
+      $ref: './schemas/chapter.yml'
+    ChapterDetail:
+      $ref: './schemas/chapter-detail.yml'
+    ChapterCreate:
+      $ref: './schemas/chapter-create.yml'
+    Role:
+      $ref: './schemas/role.yml'
+    CourseParticipant:
+      $ref: './schemas/course-participant.yml'
+    Discussion:
+      $ref: './schemas/discussion.yml'
+    DiscussionMessage:
+      $ref: './schemas/discussion-message.yml'
+    BannedParticipant:
+      $ref: './schemas/banned-participant.yml'

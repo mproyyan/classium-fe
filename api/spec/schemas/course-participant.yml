@@ -1,0 +1,15 @@
+type: object
+properties:
+  user_id:
+    type: string
+    format: uuid
+  course_id:
+    type: string
+    format: uuid
+  role_id:
+    type: string
+    format: uuid
+  user:
+    $ref: './user.yml'
+  role:
+    $ref: './role.yml'

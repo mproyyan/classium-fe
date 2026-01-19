@@ -1,0 +1,35 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  module_id:
+    type: string
+    format: uuid
+  title:
+    type: string
+  content:
+    type: string
+  position:
+    type: integer
+  creator:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      keycloak_id:
+        type: string
+        format: uuid
+      name:
+        type: string
+      email:
+        type: string
+  module:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      title:
+        type: string

@@ -1,0 +1,11 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  keycloak_id:
+    type: string
+  email:
+    type: string
+  name:
+    type: string

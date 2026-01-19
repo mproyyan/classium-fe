@@ -1,0 +1,10 @@
+description: Forbidden
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/error-response.yml'
+    example:
+      error:
+        code: "FORBIDDEN"
+        message: "Anda tidak memiliki akses ke sumber daya ini"
+        details: null

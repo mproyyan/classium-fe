@@ -1,0 +1,54 @@
+get:
+  tags: [Courses]
+  summary: Get course detail
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  responses:
+    '200':
+      description: Course detail
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/course-detail.yml'
+    '404':
+      $ref: '../responses/not-found.yml'
+
+patch:
+  tags: [Courses]
+  summary: Update course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+  responses:
+    '200':
+      description: Course updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/course.yml'
+    '403':
+      $ref: '../responses/forbidden.yml'
+    '404':
+      $ref: '../responses/not-found.yml'
+
+delete:
+  tags: [Courses]
+  summary: Delete course
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  responses:
+    '204':
+      description: Course deleted
+    '403':
+      $ref: '../responses/forbidden.yml'
+    '404':
+      $ref: '../responses/not-found.yml'

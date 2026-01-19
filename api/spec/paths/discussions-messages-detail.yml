@@ -1,0 +1,29 @@
+patch:
+  tags: [Discussions]
+  summary: Update discussion message
+  parameters:
+    - $ref: '../parameters/message-id.yml'
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            content:
+              type: string
+  responses:
+    '200':
+      description: Message updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/discussion-message.yml'
+
+delete:
+  tags: [Discussions]
+  summary: Delete discussion message
+  parameters:
+    - $ref: '../parameters/message-id.yml'
+  responses:
+    '204':
+      description: Message deleted

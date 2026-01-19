@@ -1,0 +1,12 @@
+description: Bad Request
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/error-response.yml'
+    example:
+      error:
+        code: "VALIDATION_ERROR"
+        message: "Input data tidak valid"
+        details:
+          - field: "title"
+            issue: "Wajib diisi"

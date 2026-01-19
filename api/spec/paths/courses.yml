@@ -1,0 +1,47 @@
+post:
+  tags: [Courses]
+  summary: Create new course
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+        example:
+          title: "Introduction to Web Development"
+          description: "Learn the basics of HTML, CSS, and JavaScript"
+  responses:
+    '201':
+      description: Course created
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/course.yml'
+    '400':
+      $ref: '../responses/bad-request.yml'
+    '401':
+      $ref: '../responses/unauthorize.yml'
+
+get:
+  tags: [Courses]
+  summary: List courses
+  parameters:
+    - name: search
+      in: query
+      schema:
+        type: string
+  responses:
+    '200':
+      description: List of courses
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../schemas/course.yml'

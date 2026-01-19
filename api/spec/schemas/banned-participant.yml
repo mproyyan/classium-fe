@@ -1,0 +1,16 @@
+type: object
+properties:
+  user_id:
+    type: string
+    format: uuid
+  course_id:
+    type: string
+    format: uuid
+  banned_by:
+    type: string
+    format: uuid
+  reason:
+    type: string
+  created_at:
+    type: string
+    format: date-time

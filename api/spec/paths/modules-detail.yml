@@ -1,0 +1,49 @@
+get:
+  tags: [Modules]
+  summary: Get module detail
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - $ref: '../parameters/module-id.yml'
+  responses:
+    '200':
+      description: Module detail
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/module-detail.yml'
+    '404':
+      $ref: '../responses/not-found.yml'
+
+patch:
+  tags: [Modules]
+  summary: Update module
+  parameters:
+    - $ref: '../parameters/module-id.yml'
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+  responses:
+    '200':
+      description: Module updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/module.yml'
+
+delete:
+  tags: [Modules]
+  summary: Delete module
+  parameters:
+    - $ref: '../parameters/module-id.yml'
+  responses:
+    '204':
+      description: Module deleted
+    '404':
+      $ref: '../responses/not-found.yml'

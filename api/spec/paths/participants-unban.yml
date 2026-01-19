@@ -1,0 +1,9 @@
+delete:
+  tags: [Membership]
+  summary: Unban participant
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - $ref: '../parameters/user-id.yml'
+  responses:
+    '204':
+      description: Participant unbanned

@@ -1,0 +1,7 @@
+name: chapterId
+in: path
+required: true
+schema:
+  type: string
+  format: uuid
+  example: "6bc9947c-7d34-406c-9477-94d807604f3d"

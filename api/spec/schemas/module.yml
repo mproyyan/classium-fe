@@ -1,0 +1,30 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  course_id:
+    type: string
+    format: uuid
+  title:
+    type: string
+  description:
+    type: string
+  position:
+    type: integer
+  creator:
+    $ref: './user.yml'
+  course:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      title:
+        type: string
+  created_at:
+    type: string
+    format: date-time
+  updated_at:
+    type: string
+    format: date-time

@@ -1,0 +1,16 @@
+allOf:
+  - $ref: './module.yml'
+  - type: object
+    properties:
+      chapters:
+        type: array
+        items:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            position:
+              type: integer

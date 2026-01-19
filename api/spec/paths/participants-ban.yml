@@ -1,0 +1,23 @@
+post:
+  tags: [Membership]
+  summary: Ban participant
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - $ref: '../parameters/user-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [reason]
+          properties:
+            reason:
+              type: string
+  responses:
+    '200':
+      description: Participant banned
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/banned-participant.yml'

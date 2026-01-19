@@ -1,0 +1,29 @@
+put:
+  tags: [Membership]
+  summary: Assign roles to staff
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - $ref: '../parameters/user-id.yml'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [role_ids]
+          properties:
+            role_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+  responses:
+    '200':
+      description: Roles assigned
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
