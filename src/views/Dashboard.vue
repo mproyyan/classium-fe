@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { mockCourses } from '../mocks/courses';
 import { mockActivities } from '../mocks/activities';
-import CourseCard from '../components/dashboard/CourseCard.vue';
+import CourseCard from '../components/common/CourseCard.vue';
 import ActivityItem from '../components/dashboard/ActivityItem.vue';
 import { Plus, Compass, Clock } from 'lucide-vue-next';
 
@@ -17,6 +17,14 @@ const greeting = computed(() => {
   if (hour < 18) return 'Good Afternoon';
   return 'Good Evening';
 });
+
+const getCourseMode = (role) => {
+  if (!role) return 'browse';
+  const r = role.toLowerCase();
+  if (r === 'owner') return 'owned';
+  if (r === 'contributor') return 'contributed';
+  return 'learning'; // Default for Learner or others in "My Courses"
+};
 </script>
 
 <template>
@@ -33,10 +41,10 @@ const greeting = computed(() => {
       </div>
       
       <div class="flex gap-3">
-        <button class="px-5 py-2.5 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all shadow-sm active:scale-95 flex items-center gap-2">
+        <router-link to="/courses" class="px-5 py-2.5 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all shadow-sm active:scale-95 flex items-center gap-2">
           <Compass class="w-4 h-4" />
           Browse Courses
-        </button>
+        </router-link>
         <button class="px-5 py-2.5 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2">
           <Plus class="w-4 h-4" />
           Create Course
@@ -53,14 +61,15 @@ const greeting = computed(() => {
               My Courses
               <span class="text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{{ courses.length }}</span>
             </h2>
-            <a href="#" class="text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline">View All</a>
+            <router-link to="/my-courses" class="text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline">View All</router-link>
           </div>
           
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <CourseCard 
               v-for="course in courses" 
               :key="course.id" 
-              :course="course" 
+              :course="course"
+              :mode="getCourseMode(course.role)"
             />
             <!-- Dashed Placeholder for New Course -->
             <button class="group border-2 border-dashed border-gray-200 rounded-xl min-h-[300px] flex flex-col items-center justify-center p-6 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300">

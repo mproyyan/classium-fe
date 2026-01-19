@@ -1,7 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
-import Home from '../views/Home.vue'; // We need to move App content to Home or keep it structure
+import Home from '../views/Home.vue'; 
 import Dashboard from '../views/Dashboard.vue';
+import Courses from '../views/Courses.vue';
+import MyCourses from '../views/MyCourses.vue';
 
 // Assumption: The existing landing page content in App.vue will be moved to Home.vue or similar.
 // For now, let's assume we will refactor App.vue to use RouterView.
@@ -16,6 +18,18 @@ const routes = [
     path: '/dashboard',
     name: 'Dashboard',
     component: Dashboard,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/courses',
+    name: 'Courses',
+    component: Courses,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/my-courses',
+    name: 'MyCourses',
+    component: MyCourses,
     meta: { requiresAuth: true }
   }
 ];
