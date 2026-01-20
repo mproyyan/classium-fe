@@ -11,9 +11,7 @@ const course = ref(null);
 const tabs = [
   { name: 'Overview', routeName: 'CourseOverview' },
   { name: 'Modules', routeName: 'CourseModules' },
-  // Contributors and Settings can be placeholders for now or link to Overview if not implemented
-  { name: 'Contributors', routeName: 'CourseOverview' }, 
-  { name: 'Settings', routeName: 'CourseOverview' }
+  { name: 'Contributors', routeName: 'CourseContributors' }
 ];
 
 const loadCourse = async () => {

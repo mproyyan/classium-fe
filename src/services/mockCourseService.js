@@ -175,5 +175,85 @@ export const mockCourseService = {
               }
           }, 300);
       })
+  },
+
+  getContributors(courseId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              resolve(course ? JSON.parse(JSON.stringify(course.contributors || [])) : []);
+          }, 300);
+      });
+  },
+
+  removeContributor(courseId, contributorId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if(course && course.contributors) {
+                  course.contributors = course.contributors.filter(c => c.id !== contributorId);
+                  resolve(true);
+              } else {
+                  resolve(false);
+              }
+          }, 300);
+      });
+  },
+
+  // --- User & Role Management Mock ---
+
+  searchUsers(query) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const q = query.toLowerCase();
+              const users = [
+                  { id: 'u1', name: 'Alice Johnson', email: 'alice@example.com', avatar: 'https://placehold.co/100?text=A' },
+                  { id: 'u2', name: 'Bob Smith', email: 'bob@example.com', avatar: 'https://placehold.co/100?text=B' },
+                  { id: 'u3', name: 'Charlie Brown', email: 'charlie@example.com', avatar: 'https://placehold.co/100?text=C' },
+                  { id: 'u4', name: 'David Lee', email: 'david@example.com', avatar: 'https://placehold.co/100?text=D' },
+              ];
+              const results = users.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+              resolve(results);
+          }, 200);
+      });
+  },
+
+  getRoles() {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              resolve([
+                  { id: 'r1', name: 'Owner', description: 'Full access to the course' },
+                  { id: 'r2', name: 'Co-Owner', description: 'Can edit content and settings, but cannot delete course' },
+                  { id: 'r3', name: 'Contributor', description: 'Can edit content' },
+                  { id: 'r4', name: 'Viewer', description: 'Read-only access' },
+                  { id: 'r5', name: 'Grader', description: 'Can grade submissions' }
+              ]);
+          }, 200);
+      });
+  },
+
+  addContributor(courseId, user, roles) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if(course) {
+                  if(!course.contributors) course.contributors = [];
+                  // Check if exists
+                  const existingIndex = course.contributors.findIndex(c => c.id === user.id);
+                  if (existingIndex !== -1) {
+                      // Update roles if exists
+                      course.contributors[existingIndex].roles = roles;
+                      resolve(course.contributors[existingIndex]);
+                  } else {
+                      const newContributor = {
+                          ...user,
+                          roles: roles // Array of role names or objects
+                      };
+                      course.contributors.push(newContributor);
+                      resolve(newContributor);
+                  }
+              }
+          }, 300);
+      });
   }
 };

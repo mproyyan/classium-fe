@@ -67,6 +67,11 @@ const routes = [
         component: () => import('../views/course-manage/CourseModules.vue')
       },
       {
+        path: 'contributors',
+        name: 'CourseContributors',
+        component: () => import('../views/course-manage/CourseContributors.vue')
+      },
+      {
         path: 'modules/:moduleId',
         name: 'ModuleManage',
         component: () => import('../views/course-manage/ModuleManage.vue')
