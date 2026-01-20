@@ -144,6 +144,51 @@ export const mockCourseService = {
       })
   },
 
+  updateModule(courseId, moduleId, data) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course) {
+                  const index = course.modules.findIndex(m => m.id === moduleId);
+                  if(index !== -1) {
+                       course.modules[index] = { ...course.modules[index], ...data };
+                       resolve(course.modules[index]);
+                  }
+              }
+              resolve(null);
+          }, 300);
+      });
+  },
+
+  deleteModule(courseId, moduleId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course && course.modules) {
+                  course.modules = course.modules.filter(m => m.id !== moduleId);
+                  resolve(true);
+              }
+              resolve(false);
+          }, 300);
+      });
+  },
+
+  deleteChapter(courseId, moduleId, chapterId) {
+       return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course) {
+                  const mod = course.modules.find(m => m.id === moduleId);
+                  if(mod && mod.chapters) {
+                      mod.chapters = mod.chapters.filter(c => c.id !== chapterId);
+                      resolve(true);
+                  }
+              }
+              resolve(false);
+          }, 300);
+      });
+  },
+
   getChapter(courseId, moduleId, chapterId) {
       return new Promise(resolve => {
           setTimeout(() => {
