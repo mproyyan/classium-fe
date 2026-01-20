@@ -11,6 +11,7 @@ const courseId = route.params.id;
 const moduleId = route.params.moduleId;
 const module = ref(null);
 const loading = ref(true);
+const hasOrderChanged = ref(false);
 
 // Modals
 const isCreateModalOpen = ref(false);
@@ -23,6 +24,7 @@ const chapterToDelete = ref(null);
 const loadModule = async () => {
     loading.value = true;
     module.value = await mockCourseService.getModule(courseId, moduleId);
+    hasOrderChanged.value = false;
     loading.value = false;
 };
 
@@ -58,6 +60,26 @@ const handleDelete = async () => {
     chapterToDelete.value = null;
 };
 
+// Reorder
+const moveChapter = (index, direction) => {
+    if (!module.value || !module.value.chapters) return;
+    const newChapters = [...module.value.chapters];
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= newChapters.length) return;
+
+    // Swap
+    [newChapters[index], newChapters[targetIndex]] = [newChapters[targetIndex], newChapters[index]];
+    module.value.chapters = newChapters;
+    hasOrderChanged.value = true;
+};
+
+const saveOrder = async () => {
+    loading.value = true;
+    const orderIds = module.value.chapters.map(c => c.id);
+    await mockCourseService.updateChaptersOrder(courseId, moduleId, orderIds);
+    await loadModule();
+};
+
 const editChapter = (chapterId) => {
     router.push({ name: 'ChapterEdit', params: { id: courseId, moduleId, chapterId } });
 };
@@ -89,9 +111,14 @@ const goBack = () => {
                     {{ module.status || 'Draft' }}
                </span>
           </div>
-          <button @click="openCreateModal" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2">
-              <Plus class="w-4 h-4" /> Add Chapter
-          </button>
+          <div class="flex gap-2">
+              <button v-if="hasOrderChanged" @click="saveOrder" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                  Save Order
+              </button>
+              <button @click="openCreateModal" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2">
+                  <Plus class="w-4 h-4" /> Add Chapter
+              </button>
+          </div>
       </div>
 
       <!-- Modals -->
@@ -143,10 +170,15 @@ const goBack = () => {
       
       <div v-else class="bg-white border border-gray-200 rounded-lg overflow-hidden">
           <ul class="divide-y divide-gray-200">
-              <li v-for="chapter in module.chapters" :key="chapter.id" class="p-4 hover:bg-gray-50 flex items-center justify-between transition-colors">
+              <li v-for="(chapter, index) in module.chapters" :key="chapter.id" class="p-4 hover:bg-gray-50 flex items-center justify-between transition-colors">
                   <div class="flex items-center gap-3">
-                      <div class="cursor-move text-gray-300 hover:text-gray-500">
-                          <GripVertical class="w-5 h-5" />
+                      <div class="flex flex-col gap-1">
+                          <button @click="moveChapter(index, -1)" :disabled="index === 0" class="text-gray-400 hover:text-gray-600 disabled:opacity-30">
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                          </button>
+                          <button @click="moveChapter(index, 1)" :disabled="index === module.chapters.length - 1" class="text-gray-400 hover:text-gray-600 disabled:opacity-30">
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                          </button>
                       </div>
                       <div class="flex flex-col gap-0.5">
                           <p class="text-sm font-medium text-gray-900">{{ chapter.title }}</p>

@@ -98,14 +98,34 @@ export const mockCourseService = {
       });
   },
 
-  updateModulesOrder(courseId, newModules) {
+  updateModulesOrder(courseId, orderedIds) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+             const course = state.courses.find(c => c.id === courseId);
+             if (course && course.modules) {
+                 // Sort modules based on the orderedIds
+                 const moduleMap = new Map(course.modules.map(m => [m.id, m]));
+                 course.modules = orderedIds.map(id => moduleMap.get(id)).filter(Boolean);
+                 resolve(true);
+             }
+             resolve(false);
+        }, 300);
+      });
+  },
+
+  updateChaptersOrder(courseId, moduleId, orderedIds) {
       return new Promise((resolve) => {
         setTimeout(() => {
              const course = state.courses.find(c => c.id === courseId);
              if (course) {
-                 course.modules = newModules;
-                 resolve(true);
+                 const mod = course.modules.find(m => m.id === moduleId);
+                 if (mod && mod.chapters) {
+                     const chapterMap = new Map(mod.chapters.map(c => [c.id, c]));
+                     mod.chapters = orderedIds.map(id => chapterMap.get(id)).filter(Boolean);
+                     resolve(true);
+                 }
              }
+             resolve(false);
         }, 300);
       });
   },

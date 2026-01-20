@@ -17,6 +17,8 @@ const isEditModalOpen = ref(false);
 const isDeleteModalOpen = ref(false);
 const modalLoading = ref(false);
 
+const hasOrderChanged = ref(false);
+
 // Forms
 const createForm = ref({ title: '', description: '', status: 'Draft' });
 const editForm = ref({ id: null, title: '', description: '', status: 'Draft' });
@@ -25,6 +27,7 @@ const moduleToDelete = ref(null);
 const loadModules = async () => {
     loading.value = true;
     modules.value = await mockCourseService.getModules(courseId);
+    hasOrderChanged.value = false;
     loading.value = false;
 };
 
@@ -75,7 +78,7 @@ const handleDelete = async () => {
 };
 
 // Reorder
-const moveModule = async (index, direction) => {
+const moveModule = (index, direction) => {
     const newModules = [...modules.value];
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= newModules.length) return;
@@ -83,9 +86,16 @@ const moveModule = async (index, direction) => {
     // Swap
     [newModules[index], newModules[targetIndex]] = [newModules[targetIndex], newModules[index]];
     modules.value = newModules; 
-    
-    await mockCourseService.updateModulesOrder(courseId, newModules);
+    hasOrderChanged.value = true;
 };
+
+const saveOrder = async () => {
+    loading.value = true;
+    const orderIds = modules.value.map(m => m.id);
+    await mockCourseService.updateModulesOrder(courseId, orderIds);
+    await loadModules();
+};
+
 
 const manageModule = (moduleId) => {
     router.push({ name: 'ModuleManage', params: { id: courseId, moduleId } });
@@ -99,9 +109,14 @@ const manageModule = (moduleId) => {
             <h2 class="text-xl font-semibold text-gray-800">Modules</h2>
             <p class="text-gray-500 text-sm mt-1">Organize your course content into modules.</p>
         </div>
-        <button @click="openCreateModal" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm">
-            + Add Module
-        </button>
+        <div class="flex gap-2">
+            <button v-if="hasOrderChanged" @click="saveOrder" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm">
+                Save Order
+            </button>
+            <button @click="openCreateModal" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm">
+                + Add Module
+            </button>
+        </div>
     </div>
 
     <!-- Modals -->
