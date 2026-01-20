@@ -110,17 +110,23 @@ const isLearning = computed(() => props.mode === 'learning');
         <div class="pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
             <!-- Browse Actions -->
             <template v-if="isBrowse">
-               <button class="flex-1 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+               <button 
+                @click="$router.push(`/courses/${course.id}`)"
+                class="flex-1 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
                  View Course
                </button>
-               <button v-if="!course.isJoined" class="flex-1 px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm">
+               <button v-if="!course.isJoined" 
+                 @click="$router.push(`/courses/${course.id}`)"
+                 class="flex-1 px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm">
                  Join
                </button>
             </template>
 
             <!-- Owned Actions -->
             <template v-else-if="isOwned">
-               <button class="px-3 py-2 text-sm font-medium text-gray-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
+               <button 
+                  @click="$router.push(`/courses/${course.id}`)"
+                  class="px-3 py-2 text-sm font-medium text-gray-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
                   <Eye class="w-4 h-4" /> Preview
                </button>
                <button class="ml-auto px-4 py-2 text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-lg flex items-center gap-2 transition-colors">
@@ -137,7 +143,9 @@ const isLearning = computed(() => props.mode === 'learning');
 
             <!-- Learning Actions -->
             <template v-else-if="isLearning">
-               <button class="w-full px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2">
+               <button 
+                 @click="$router.push(`/courses/${course.id}`)"
+                 class="w-full px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2">
                  Continue Learning <BookOpen class="w-4 h-4" />
                </button>
             </template>

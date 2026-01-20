@@ -30,6 +30,25 @@ const routes = [
     path: '/my-courses',
     name: 'MyCourses',
     component: MyCourses,
+    component: MyCourses,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/courses/:id',
+    name: 'CourseDetail',
+    component: () => import('../views/CourseDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/modules/:id',
+    name: 'ModuleDetail',
+    component: () => import('../views/ModuleDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/modules/:id/chapters/:id',
+    name: 'ChapterDetail',
+    component: () => import('../views/ChapterDetail.vue'),
     meta: { requiresAuth: true }
   }
 ];
