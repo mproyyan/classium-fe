@@ -8,7 +8,6 @@ const courses = [
     shortDescription: 'The complete guide to Vue.js 3.',
     description: '# Vue.js 3 Masterclass\n\nLearn Vue.js 3 from scratch!',
     status: 'Draft', // Draft, Published
-    visibility: 'Public', // Public, Private
     modules: [
         {
             id: 'm1',
@@ -43,8 +42,8 @@ export const mockCourseService = {
           setTimeout(() => {
               const newCourse = {
                   id: 'n' + Date.now(),
+                  id: 'n' + Date.now(),
                   status: 'Draft',
-                  visibility: 'Public', // Default
                   modules: [],
                   ...courseData,
                   // Ensure mandatory fields if not present
@@ -56,6 +55,20 @@ export const mockCourseService = {
               resolve(newCourse);
           }, 500);
       });
+  },
+
+  deleteCourse(id) {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            const index = state.courses.findIndex(c => c.id === id);
+            if (index !== -1) {
+                state.courses.splice(index, 1);
+                resolve(true);
+            } else {
+                resolve(false);
+            }
+        }, 500);
+    });
   },
 
   updateCourse(id, data) {
