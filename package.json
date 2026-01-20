@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
+    "@vueup/vue-quill": "^1.2.0",
     "keycloak-js": "^26.2.2",
     "lucide-vue-next": "^0.562.0",
     "pinia": "^3.0.4",

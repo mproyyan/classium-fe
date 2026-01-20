@@ -129,7 +129,7 @@ const handleDelete = async () => {
             </p>
             <div class="bg-red-50 border border-red-200 rounded-md p-4">
                  <div class="flex">
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                          <Trash2 class="h-5 w-5 text-red-400" aria-hidden="true" />
                     </div>
                     <div class="ml-3">

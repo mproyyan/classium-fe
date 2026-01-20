@@ -65,13 +65,16 @@ const togglePublish = async () => {
       <!-- Main Editor Area -->
       <div class="flex-1 overflow-hidden flex">
           <!-- Editor -->
-          <div class="flex-1 overflow-y-auto p-8 flex justify-center bg-gray-50">
-              <div class="w-full max-w-3xl bg-white shadow-sm rounded-lg min-h-[500px] p-8 border border-gray-200">
-                  <textarea 
-                      v-model="chapter.content" 
-                      placeholder="Start writing your chapter content here... (Markdown supported)" 
-                      class="w-full h-full border-none resize-none focus:ring-0 text-base leading-relaxed text-gray-800 font-mono"
-                  ></textarea>
+          <div class="flex-1 overflow-y-auto p-4 flex justify-center bg-gray-50">
+              <div class="w-full max-w-4xl bg-white shadow-sm rounded-lg min-h-[calc(100vh-160px)] flex flex-col border border-gray-200">
+                  <QuillEditor 
+                      v-model:content="chapter.content" 
+                      contentType="html" 
+                      theme="snow" 
+                      toolbar="full"
+                      placeholder="Start writing your chapter content here..." 
+                      class="flex-1 flex flex-col"
+                  />
               </div>
           </div>
 
