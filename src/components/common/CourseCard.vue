@@ -129,7 +129,9 @@ const isLearning = computed(() => props.mode === 'learning');
                   class="px-3 py-2 text-sm font-medium text-gray-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
                   <Eye class="w-4 h-4" /> Preview
                </button>
-               <button class="ml-auto px-4 py-2 text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-lg flex items-center gap-2 transition-colors">
+               <button 
+                  @click="$router.push(`/courses/${course.id}/manage`)"
+                  class="ml-auto px-4 py-2 text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-lg flex items-center gap-2 transition-colors">
                   <Edit class="w-4 h-4" /> Manage
                </button>
             </template>

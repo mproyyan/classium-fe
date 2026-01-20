@@ -23,7 +23,22 @@ const getCourseMode = (role) => {
   const r = role.toLowerCase();
   if (r === 'owner') return 'owned';
   if (r === 'contributor') return 'contributed';
+  if (r === 'contributor') return 'contributed';
   return 'learning'; // Default for Learner or others in "My Courses"
+};
+
+import { useRouter } from 'vue-router';
+import { mockCourseService } from '../services/mockCourseService';
+
+const router = useRouter();
+
+const createNewCourse = async () => {
+    // Ideally open a modal for title, but for now create a default one and redirect
+    const newCourse = await mockCourseService.createCourse({
+        title: 'New Course',
+        status: 'Draft'
+    });
+    router.push(`/courses/${newCourse.id}/manage`);
 };
 </script>
 
@@ -45,7 +60,7 @@ const getCourseMode = (role) => {
           <Compass class="w-4 h-4" />
           Browse Courses
         </router-link>
-        <button class="px-5 py-2.5 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2">
+        <button @click="createNewCourse" class="px-5 py-2.5 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2">
           <Plus class="w-4 h-4" />
           Create Course
         </button>
@@ -72,7 +87,7 @@ const getCourseMode = (role) => {
               :mode="getCourseMode(course.role)"
             />
             <!-- Dashed Placeholder for New Course -->
-            <button class="group border-2 border-dashed border-gray-200 rounded-xl min-h-[300px] flex flex-col items-center justify-center p-6 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300">
+            <button @click="createNewCourse" class="group border-2 border-dashed border-gray-200 rounded-xl min-h-[300px] flex flex-col items-center justify-center p-6 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all duration-300">
                <div class="w-14 h-14 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-white group-hover:text-indigo-600 group-hover:scale-110 shadow-sm transition-all mb-4">
                  <Plus class="w-6 h-6" />
                </div>

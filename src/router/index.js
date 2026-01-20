@@ -50,6 +50,33 @@ const routes = [
     name: 'ChapterDetail',
     component: () => import('../views/ChapterDetail.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/courses/:id/manage',
+    component: () => import('../views/course-manage/CourseManageLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'CourseOverview',
+        component: () => import('../views/course-manage/CourseOverview.vue')
+      },
+      {
+        path: 'modules',
+        name: 'CourseModules',
+        component: () => import('../views/course-manage/CourseModules.vue')
+      },
+      {
+        path: 'modules/:moduleId',
+        name: 'ModuleManage',
+        component: () => import('../views/course-manage/ModuleManage.vue')
+      },
+      {
+        path: 'modules/:moduleId/chapters/:chapterId/edit',
+        name: 'ChapterEdit',
+        component: () => import('../views/course-manage/ChapterEdit.vue')
+      }
+    ]
   }
 ];
 
