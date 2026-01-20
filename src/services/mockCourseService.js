@@ -8,6 +8,7 @@ const courses = [
     shortDescription: 'The complete guide to Vue.js 3.',
     description: '# Vue.js 3 Masterclass\n\nLearn Vue.js 3 from scratch!',
     status: 'Draft', // Draft, Published
+    category: 'Development',
     modules: [
         {
             id: 'm1',
@@ -45,11 +46,13 @@ export const mockCourseService = {
                   id: 'n' + Date.now(),
                   status: 'Draft',
                   modules: [],
+                  category: '', // Default
                   ...courseData,
                   // Ensure mandatory fields if not present
                   title: courseData.title || 'Untitled Course',
                   shortDescription: courseData.shortDescription || '',
                   description: courseData.description || '',
+                  category: courseData.category || '',
               };
               state.courses.push(newCourse);
               resolve(newCourse);
@@ -305,6 +308,28 @@ export const mockCourseService = {
                   { id: 'r3', name: 'Contributor', description: 'Can edit content' },
                   { id: 'r4', name: 'Viewer', description: 'Read-only access' },
                   { id: 'r5', name: 'Grader', description: 'Can grade submissions' }
+              ]);
+          }, 200);
+      });
+  },
+
+  getCategories() {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              resolve([
+                  'Development',
+                  'Business',
+                  'Finance & Accounting',
+                  'IT & Software',
+                  'Office Productivity',
+                  'Personal Development',
+                  'Design',
+                  'Marketing',
+                  'Lifestyle',
+                  'Photography & Video',
+                  'Health & Fitness',
+                  'Music',
+                  'Teaching & Academics'
               ]);
           }, 200);
       });
