@@ -358,5 +358,89 @@ export const mockCourseService = {
               }
           }, 300);
       });
+  },
+
+  // --- Learners Management Mock ---
+
+  getLearners(courseId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (!course) { 
+                  resolve([]); 
+                  return;
+              }
+              
+              // Seed random learners if not present
+              if (!course.learners) {
+                  course.learners = [
+                    { id: 'l1', name: 'John Doe', email: 'john@example.com', avatar: 'https://placehold.co/100?text=JD', role: 'Learner', status: 'Active', joinedAt: '2023-10-01' },
+                    { id: 'l2', name: 'Jane Smith', email: 'jane@example.com', avatar: 'https://placehold.co/100?text=JS', role: 'Learner', status: 'Active', joinedAt: '2023-10-05' },
+                    { id: 'l3', name: 'Mike Ross', email: 'mike@example.com', avatar: 'https://placehold.co/100?text=MR', role: 'Learner', status: 'Banned', joinedAt: '2023-09-15' },
+                    { id: 'l4', name: 'Rachel Zane', email: 'rachel@example.com', avatar: 'https://placehold.co/100?text=RZ', role: 'Learner', status: 'Active', joinedAt: '2023-11-20' },
+                  ];
+                  // Also include contributors/owners as participants but with their roles? 
+                  // The prompt distinguishes "Learners" tab but the UI says "Participants" and includes filters for Owner/Contributor.
+                  // So we should probably merge them or just have one "participants" list.
+                  // But let's stick to "learners" being the list for now, and maybe we can mock standardizing it.
+                  // Actually the requirement says "Participants" under "Learners" tab. 
+                  // Let's add the owner as a participant too for completeness.
+                  // owner removed as per requirement to only show learners
+              }
+              resolve(JSON.parse(JSON.stringify(course.learners)));
+          }, 300);
+      });
+  },
+
+  banLearner(courseId, learnerId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course && course.learners) {
+                  const learner = course.learners.find(l => l.id === learnerId);
+                  if (learner) {
+                      learner.status = 'Banned';
+                      resolve(true);
+                  } else {
+                      resolve(false);
+                  }
+              } else {
+                  resolve(false);
+              }
+          }, 300);
+      });
+  },
+
+  unbanLearner(courseId, learnerId) {
+       return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course && course.learners) {
+                  const learner = course.learners.find(l => l.id === learnerId);
+                  if (learner) {
+                      learner.status = 'Active';
+                      resolve(true);
+                  } else {
+                      resolve(false);
+                  }
+              } else {
+                  resolve(false);
+              }
+          }, 300);
+      });
+  },
+
+  removeLearner(courseId, learnerId) {
+      return new Promise(resolve => {
+          setTimeout(() => {
+              const course = state.courses.find(c => c.id === courseId);
+              if (course && course.learners) {
+                  course.learners = course.learners.filter(l => l.id !== learnerId);
+                  resolve(true);
+              } else {
+                  resolve(false);
+              }
+          }, 300);
+      });
   }
 };

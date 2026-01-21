@@ -12,7 +12,8 @@ const tabs = [
   { name: 'Overview', routeName: 'CourseOverview' },
   { name: 'Modules', routeName: 'CourseModules' },
   { name: 'Discussions', routeName: 'CourseDiscussions' },
-  { name: 'Contributors', routeName: 'CourseContributors' }
+  { name: 'Contributors', routeName: 'CourseContributors' },
+  { name: 'Learners', routeName: 'CourseLearners' }
 ];
 
 const loadCourse = async () => {
