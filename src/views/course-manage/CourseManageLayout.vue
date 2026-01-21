@@ -11,6 +11,7 @@ const course = ref(null);
 const tabs = [
   { name: 'Overview', routeName: 'CourseOverview' },
   { name: 'Modules', routeName: 'CourseModules' },
+  { name: 'Discussions', routeName: 'CourseDiscussions' },
   { name: 'Contributors', routeName: 'CourseContributors' }
 ];
 

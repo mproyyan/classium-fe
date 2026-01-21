@@ -86,8 +86,13 @@ func main() {
                 <!-- D. Chapter Discussion -->
                <div class="mt-16 border-t border-gray-200 pt-10">
                   <h2 class="text-2xl font-bold text-gray-900 mb-6">Discussion</h2>
-                  <div class="rounded-md bg-gray-50 p-8 text-center" v-if="isJoined">
-                     <p class="text-gray-500">Discussion feature coming soon.</p>
+                  <div v-if="isJoined">
+                     <ChapterDiscussion 
+                        :chapter-id="chapter.id"
+                        :module-id="module.id"
+                        :course-id="course.id"
+                        :chapter-title="chapter.title"
+                     />
                   </div>
                   <div class="rounded-md bg-gray-50 p-8 text-center" v-else>
                       <p class="text-gray-500">Join course to participate in discussions.</p>
@@ -106,6 +111,7 @@ func main() {
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getChapterById } from '../mocks/courseDetailData';
+import ChapterDiscussion from './ChapterDiscussion.vue';
 
 const route = useRoute();
 const router = useRouter();
