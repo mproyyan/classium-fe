@@ -2,11 +2,16 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { mockCourseService } from '../../services/mockCourseService';
+import { useAuthStore } from '../../stores/auth';
+import { User, Shield } from 'lucide-vue-next';
+
+const authStore = useAuthStore();
 
 const route = useRoute();
 const router = useRouter();
 const courseId = route.params.id;
 const course = ref(null);
+const userRole = ref('Owner'); // Mock user role for display
 
 const tabs = [
   { name: 'Overview', routeName: 'CourseOverview' },
@@ -62,13 +67,18 @@ const publishCourse = async () => {
                        {{ course.status }}
                    </span>
                </h1>
-               <p class="mt-1 text-sm text-gray-500">Manage your course content and settings.</p>
+               <div class="mt-3 flex items-center gap-3">
+                    <div class="flex items-center gap-2 text-sm text-gray-600 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
+                        <User class="w-4 h-4 text-gray-500" />
+                        <span class="font-medium">{{ authStore.fullName }}</span>
+                        <span class="text-gray-300">/</span>
+                        <span class="font-semibold text-indigo-600">{{ userRole }}</span>
+                    </div>
+                    <span v-if="userRole === 'Owner'" class="text-xs text-gray-400">You have full control over this course.</span>
+               </div>
            </div>
            <div class="flex items-center gap-3">
                <button class="text-gray-600 hover:text-gray-900 font-medium text-sm">Preview</button>
-               <button @click="publishCourse" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
-                   {{ course.status === 'Published' ? 'Unpublish' : 'Publish' }}
-               </button>
            </div>
         </div>
 

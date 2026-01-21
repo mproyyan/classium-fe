@@ -35,9 +35,7 @@ const isLearning = computed(() => props.mode === 'learning');
         <span v-if="course.category" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-white/90 backdrop-blur-sm text-indigo-600 shadow-sm border border-gray-100">
           {{ course.category }}
         </span>
-        <span v-if="!isBrowse && course.role" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-900/90 backdrop-blur-sm text-white shadow-sm">
-          {{ course.role }}
-        </span>
+        
       </div>
     </div>
 
