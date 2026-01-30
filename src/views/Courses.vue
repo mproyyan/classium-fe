@@ -109,7 +109,7 @@ const browseCourses = ref([
     </div>
 
     <!-- Course Grid -->
-    <div v-if="browseCourses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div v-if="browseCourses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <CourseCard 
         v-for="course in browseCourses" 
         :key="course.id" 
