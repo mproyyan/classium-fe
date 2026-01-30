@@ -112,6 +112,11 @@ const routes = [
         path: 'roles/:id',
         name: 'AdminRoleDetail',
         component: () => import('../views/admin/AdminRoleDetail.vue')
+      },
+      {
+        path: 'categories',
+        name: 'AdminCategories',
+        component: () => import('../views/admin/AdminCategories.vue')
       }
     ]
   }

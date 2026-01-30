@@ -22,6 +22,14 @@
           <span class="mr-3">🛡️</span>
           Roles
         </router-link>
+        <router-link 
+          to="/admin/categories" 
+          class="flex items-center px-4 py-3 text-gray-600 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+          active-class="bg-indigo-50 text-indigo-600 font-medium"
+        >
+          <span class="mr-3">📂</span>
+          Categories
+        </router-link>
       </nav>
       <div class="absolute bottom-0 w-64 p-4 border-t border-gray-100">
           <router-link to="/dashboard" class="flex items-center px-4 py-3 text-sm text-gray-500 hover:text-gray-700">
