@@ -1,0 +1,45 @@
+get:
+  tags: [Categories]
+  summary: List categories
+  parameters:
+    - name: search
+      in: query
+      schema:
+        type: string
+      description: Search by name
+  responses:
+    '200':
+      description: List categories
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../schemas/category.yml'
+
+post:
+  tags: [Categories]
+  summary: Create category
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+  responses:
+    '201':
+      description: Category created
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/category.yml'
+    '400':
+      $ref: '../responses/bad-request.yml'
+    '401':
+      $ref: '../responses/unauthorize.yml'
+    '403':
+      $ref: '../responses/forbidden.yml'

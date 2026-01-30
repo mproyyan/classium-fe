@@ -1,0 +1,54 @@
+patch:
+  tags: [Categories]
+  summary: Update category
+  parameters:
+    - name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+  responses:
+    '200':
+      description: Category updated
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/category.yml'
+    '400':
+      $ref: '../responses/bad-request.yml'
+    '401':
+      $ref: '../responses/unauthorize.yml'
+    '403':
+      $ref: '../responses/forbidden.yml'
+    '404':
+      $ref: '../responses/not-found.yml'
+
+delete:
+  tags: [Categories]
+  summary: Delete category
+  parameters:
+    - name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '204':
+      description: Category deleted
+    '401':
+      $ref: '../responses/unauthorize.yml'
+    '403':
+      $ref: '../responses/forbidden.yml'
+    '404':
+      $ref: '../responses/not-found.yml'

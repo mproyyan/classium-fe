@@ -18,6 +18,7 @@ tags:
   - name: Discussions
   - name: Users
   - name: Roles
+  - name: Categories
 
 paths:
   # Courses
@@ -80,6 +81,12 @@ paths:
   /roles/{roleId}/permissions:
     $ref: './paths/roles-permissions.yml'
 
+  # Categories
+  /categories:
+    $ref: './paths/categories.yml'
+  /categories/{categoryId}:
+    $ref: './paths/categories-detail.yml'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -139,3 +146,5 @@ components:
       $ref: './schemas/discussion-message.yml'
     BannedParticipant:
       $ref: './schemas/banned-participant.yml'
+    Category:
+      $ref: './schemas/category.yml'
