@@ -81,12 +81,32 @@ export const useAuthStore = defineStore('auth', {
          if(this.keycloak) {
              await this.keycloak.register({ redirectUri: window.location.origin + '/dashboard' });
          }
+    },
+
+    async refreshToken() {
+      if (this.keycloak) {
+        try {
+          // Check if token needs refresh (minValidity = 30 seconds)
+          const refreshed = await this.keycloak.updateToken(30);
+          if (refreshed) {
+            console.log('Token refreshed ' + new Date());
+            this.token = this.keycloak.token;
+          }
+        } catch (error) {
+          console.error('Failed to refresh token', error);
+          this.logout();
+        }
+      }
     }
   },
   
   getters: {
     isAuthenticated: (state) => state.authenticated,
     fullName: (state) => state.userProfile ? `${state.userProfile.firstName} ${state.userProfile.lastName}` : 'Guest',
-    firstName: (state) => state.userProfile ? state.userProfile.firstName : 'User'
+    firstName: (state) => state.userProfile ? state.userProfile.firstName : 'User',
+    isAdmin: (state) => {
+      if (!state.keycloak || !state.keycloak.realmAccess) return false;
+      return state.keycloak.realmAccess.roles.includes('admin');
+    }
   }
 });

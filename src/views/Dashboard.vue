@@ -56,6 +56,10 @@ const createNewCourse = async () => {
       </div>
       
       <div class="flex gap-3">
+        <router-link v-if="authStore.isAdmin" to="/admin" class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg flex items-center gap-2">
+          <span class="mr-1">🛡️</span>
+          Admin Dashboard
+        </router-link>
         <router-link to="/courses" class="px-5 py-2.5 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all shadow-sm active:scale-95 flex items-center gap-2">
           <Compass class="w-4 h-4" />
           Browse Courses

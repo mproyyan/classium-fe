@@ -92,6 +92,28 @@ const routes = [
         component: () => import('../views/course-manage/ChapterEdit.vue')
       }
     ]
+  },
+  {
+    path: '/admin',
+    component: () => import('../layouts/AdminLayout.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+    children: [
+      {
+        path: '',
+        name: 'AdminHome',
+        component: () => import('../views/admin/AdminHome.vue')
+      },
+      {
+        path: 'roles',
+        name: 'AdminRoles',
+        component: () => import('../views/admin/AdminRoles.vue')
+      },
+      {
+        path: 'roles/:id',
+        name: 'AdminRoleDetail',
+        component: () => import('../views/admin/AdminRoleDetail.vue')
+      }
+    ]
   }
 ];
 
@@ -114,6 +136,9 @@ router.beforeEach(async (to, from, next) => {
        // if keycloak failed to load, redirect home or error page
        next('/'); 
      }
+  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    // If user is authenticated but not admin, redirect to dashboard or 403
+    next('/dashboard');
   } else {
     next();
   }
