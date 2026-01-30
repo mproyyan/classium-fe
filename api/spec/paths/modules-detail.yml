@@ -29,6 +29,9 @@ patch:
               type: string
             description:
               type: string
+            status:
+              type: string
+              enum: [draft, published]
   responses:
     '200':
       description: Module updated

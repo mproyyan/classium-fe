@@ -1,0 +1,28 @@
+post:
+  tags: [Courses]
+  summary: Join course
+  description: Allow authenticated user to join a course as a learner.
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+  responses:
+    '201':
+      description: Joined successfully
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: true
+              message:
+                type: string
+                example: Joined course successfully
+    '400':
+      $ref: '../responses/bad-request.yml'
+    '401':
+      $ref: '../responses/unauthorize.yml'
+    '403':
+      $ref: '../responses/forbidden.yml'
+    '404':
+      $ref: '../responses/not-found.yml'

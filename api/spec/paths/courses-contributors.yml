@@ -1,0 +1,33 @@
+get:
+  tags: [Courses, Membership]
+  summary: List course contributors (staff)
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    - name: search
+      in: query
+      schema:
+        type: string
+  responses:
+    '200':
+      description: List contributors
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/course-contributor.yml'
+              meta:
+                $ref: '../schemas/meta.yml'

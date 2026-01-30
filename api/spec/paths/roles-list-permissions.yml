@@ -1,0 +1,18 @@
+get:
+  tags: [Roles]
+  summary: List all permissions
+  responses:
+    '200':
+      description: List of permissions
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string

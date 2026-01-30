@@ -7,6 +7,12 @@ properties:
     type: string
   status:
     type: string
+  is_pinned:
+    type: boolean
+  messages:
+    type: array
+    items:
+      $ref: './discussion-message.yml'
   chapter:
     $ref: './discussion-chapter.yml'
   creator:
@@ -17,3 +23,7 @@ properties:
   updated_at:
     type: string
     format: date-time
+  replies_count:
+    type: integer
+  participant_count:
+    type: integer

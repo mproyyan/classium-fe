@@ -2,8 +2,6 @@ allOf:
   - $ref: './course.yml'
   - type: object
     properties:
-      owner:
-        $ref: './user.yml'
       modules:
         type: array
         items:

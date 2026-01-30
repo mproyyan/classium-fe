@@ -5,6 +5,8 @@ properties:
     format: uuid
   content:
     type: string
+  is_pinned:
+    type: boolean
   creator:
     $ref: './user.yml'
   discussion:

@@ -1,0 +1,14 @@
+type: object
+properties:
+  user:
+    $ref: './user.yml'
+  is_banned:
+    type: boolean
+  banned_reason:
+    type: string
+  banned_at:
+    type: string
+    format: date-time
+  joined_at:
+    type: string
+    format: date-time

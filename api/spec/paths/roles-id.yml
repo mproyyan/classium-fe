@@ -1,0 +1,19 @@
+get:
+  tags: [Roles]
+  summary: Get role by ID
+  parameters:
+    - name: roleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '200':
+      description: Role details
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/role.yml'
+    '404':
+      $ref: '../responses/not-found.yml'

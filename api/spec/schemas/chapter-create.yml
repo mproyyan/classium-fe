@@ -12,6 +12,11 @@ properties:
     type: string
   position:
     type: integer
+  status:
+    type: string
+    enum:
+      - draft
+      - published
   created_at:
     type: string
     format: date-time

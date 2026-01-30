@@ -25,6 +25,14 @@ paths:
     $ref: './paths/courses.yml'
   /courses/{courseId}:
     $ref: './paths/courses-detail.yml'
+  /courses/{courseId}/discussions:
+    $ref: './paths/courses-discussions.yml'
+  /courses/{courseId}/learners:
+    $ref: './paths/courses-learners.yml'
+  /courses/{courseId}/contributors:
+    $ref: './paths/courses-contributors.yml'
+  /courses/{courseId}/join:
+    $ref: './paths/courses-join.yml'
 
   # Modules
   /courses/{courseId}/modules:
@@ -65,6 +73,10 @@ paths:
   # Roles
   /roles:
     $ref: './paths/roles.yml'
+  /roles/permissions:
+    $ref: './paths/roles-list-permissions.yml'
+  /roles/{roleId}:
+    $ref: './paths/roles-id.yml'
   /roles/{roleId}/permissions:
     $ref: './paths/roles-permissions.yml'
 

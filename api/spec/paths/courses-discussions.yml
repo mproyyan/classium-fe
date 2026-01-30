@@ -1,0 +1,48 @@
+get:
+  tags: [Courses, Discussions]
+  summary: List course discussions
+  parameters:
+    - $ref: '../parameters/course-id.yml'
+    - name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    - name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+    - name: search
+      in: query
+      schema:
+        type: string
+    - name: moduleId
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: chapterId
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: sortBy
+      in: query
+      schema:
+        type: string
+        enum: [newest, mostReplies]
+  responses:
+    '200':
+      description: List discussions
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/discussion.yml'
+              meta:
+                $ref: '../schemas/meta.yml'

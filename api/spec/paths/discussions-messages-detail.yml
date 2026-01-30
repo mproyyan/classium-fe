@@ -11,6 +11,9 @@ patch:
           properties:
             content:
               type: string
+            is_pinned:
+              type: boolean
+              required: true
   responses:
     '200':
       description: Message updated

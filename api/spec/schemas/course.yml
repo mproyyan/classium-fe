@@ -13,6 +13,28 @@ properties:
   created_at:
     type: string
     format: date-time
+  status:
+    type: string
+    enum:
+      - draft
+      - published
+
+  category:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uuid
+      name:
+        type: string
+  owner:
+    $ref: 'user.yml'
+  modules_count:
+    type: integer
+  chapters_count:
+    type: integer
+  learners_count:
+    type: integer
   updated_at:
     type: string
     format: date-time
