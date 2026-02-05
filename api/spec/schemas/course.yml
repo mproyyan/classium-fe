@@ -35,6 +35,13 @@ properties:
     type: integer
   learners_count:
     type: integer
+  role:
+    type: string
+    enum:
+      - owner
+      - contributor
+      - learner
+      - guest
   updated_at:
     type: string
     format: date-time

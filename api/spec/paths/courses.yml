@@ -22,7 +22,11 @@ post:
       content:
         application/json:
           schema:
-            $ref: '../schemas/course.yml'
+            type: object
+            properties:
+              course_id:
+                type: string
+                format: uuid
     '400':
       $ref: '../responses/bad-request.yml'
     '401':
