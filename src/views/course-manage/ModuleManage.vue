@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { mockCourseService } from '../../services/mockCourseService';
+import { courseService } from '../../services/courseService';
 import BaseModal from '../../components/common/BaseModal.vue';
 import { Pencil, Trash2, FileText, ArrowLeft, Plus } from 'lucide-vue-next';
 
@@ -18,12 +18,21 @@ const isCreateModalOpen = ref(false);
 const isDeleteModalOpen = ref(false);
 const modalLoading = ref(false);
 
-const createForm = ref({ title: '', status: 'Draft' });
+const createForm = ref({ title: '' });
 const chapterToDelete = ref(null);
 
 const loadModule = async () => {
     loading.value = true;
-    module.value = await mockCourseService.getModule(courseId, moduleId);
+    try {
+        const [mod, chaps] = await Promise.all([
+            courseService.getModule(courseId, moduleId),
+            courseService.getChapters(moduleId)
+        ]);
+        // Combine module details with chapters list
+        module.value = { ...mod, chapters: chaps };
+    } catch (e) {
+        console.error("Failed to load module", e);
+    }
     hasOrderChanged.value = false;
     loading.value = false;
 };
@@ -32,16 +41,24 @@ onMounted(loadModule);
 
 // Create Chapter
 const openCreateModal = () => {
-    createForm.value = { title: '', status: 'Draft' };
+    createForm.value = { title: '' };
     isCreateModalOpen.value = true;
 };
 
 const handleCreate = async () => {
     modalLoading.value = true;
-    await mockCourseService.createChapter(courseId, moduleId, createForm.value);
-    await loadModule();
-    modalLoading.value = false;
-    isCreateModalOpen.value = false;
+    try {
+        await courseService.createChapter(courseId, moduleId, {
+             ...createForm.value,
+             content: 'Draft content' 
+        });
+        await loadModule();
+        isCreateModalOpen.value = false;
+    } catch (e) {
+        console.error("Failed to create chapter", e);
+    } finally {
+        modalLoading.value = false;
+    }
 };
 
 // Delete Chapter
@@ -53,11 +70,16 @@ const openDeleteModal = (chapter) => {
 const handleDelete = async () => {
     if (!chapterToDelete.value) return;
     modalLoading.value = true;
-    await mockCourseService.deleteChapter(courseId, moduleId, chapterToDelete.value.id);
-    await loadModule();
-    modalLoading.value = false;
-    isDeleteModalOpen.value = false;
-    chapterToDelete.value = null;
+    try {
+        await courseService.deleteChapter(courseId, moduleId, chapterToDelete.value.id);
+        await loadModule();
+        isDeleteModalOpen.value = false;
+        chapterToDelete.value = null;
+    } catch (e) {
+        console.error("Failed to delete chapter", e);
+    } finally {
+        modalLoading.value = false;
+    }
 };
 
 // Reorder
@@ -76,8 +98,14 @@ const moveChapter = (index, direction) => {
 const saveOrder = async () => {
     loading.value = true;
     const orderIds = module.value.chapters.map(c => c.id);
-    await mockCourseService.updateChaptersOrder(courseId, moduleId, orderIds);
-    await loadModule();
+    try {
+        await courseService.reorderChapters(courseId, moduleId, orderIds);
+        await loadModule();
+    } catch (e) {
+         console.error("Failed to reorder chapters", e);
+    } finally {
+         loading.value = false;
+    }
 };
 
 const editChapter = (chapterId) => {
@@ -107,8 +135,8 @@ const goBack = () => {
           <div>
               <h1 class="text-2xl font-bold text-gray-900">{{ module.title }}</h1>
                <p class="text-gray-500 text-sm mt-1">Manage chapters and content for this module.</p>
-               <span :class="module.status === 'Published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium mt-2">
-                    {{ module.status || 'Draft' }}
+               <span :class="[module.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800']" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium mt-2 capitalize">
+                    {{ module.status || 'draft' }}
                </span>
           </div>
           <div class="flex gap-2">
@@ -132,16 +160,9 @@ const goBack = () => {
           @confirm="handleCreate"
       >
           <div class="space-y-4">
-              <div>
+            <div>
                 <label class="block text-sm font-medium text-gray-700">Chapter Title</label>
                 <input v-model="createForm.title" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border px-3 py-2">
-            </div>
-             <div>
-                <label class="block text-sm font-medium text-gray-700">Initial Status</label>
-                <select v-model="createForm.status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border px-3 py-2">
-                    <option value="Draft">Draft</option>
-                    <option value="Published">Published</option>
-                </select>
             </div>
           </div>
       </BaseModal>
@@ -182,7 +203,7 @@ const goBack = () => {
                       </div>
                       <div class="flex flex-col gap-0.5">
                           <p class="text-sm font-medium text-gray-900">{{ chapter.title }}</p>
-                          <span :class="chapter.status === 'Published' ? 'text-green-600 bg-green-50' : 'text-yellow-600 bg-yellow-50'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium w-fit">
+                          <span :class="[chapter.status === 'published' ? 'text-green-600 bg-green-50' : 'text-yellow-600 bg-yellow-50']" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium w-fit capitalize">
                               {{ chapter.status }}
                           </span>
                       </div>
