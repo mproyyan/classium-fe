@@ -1,15 +1,19 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useAuthStore } from '../stores/auth';
-import { mockCourses } from '../mocks/courses';
 import { mockActivities } from '../mocks/activities';
+import { courseService } from '../services/courseService';
 import CourseCard from '../components/common/CourseCard.vue';
 import ActivityItem from '../components/dashboard/ActivityItem.vue';
 import { Plus, Compass, Clock } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
 
 const authStore = useAuthStore();
-const courses = ref(mockCourses);
+const router = useRouter();
+
+const courses = ref([]);
 const activities = ref(mockActivities);
+const isLoading = ref(true);
 
 const greeting = computed(() => {
   const hour = new Date().getHours();
@@ -23,22 +27,49 @@ const getCourseMode = (role) => {
   const r = role.toLowerCase();
   if (r === 'owner') return 'owned';
   if (r === 'contributor') return 'contributed';
-  if (r === 'contributor') return 'contributed';
-  return 'learning'; // Default for Learner or others in "My Courses"
+  return 'learning'; // Default for Learner or others
 };
 
-import { useRouter } from 'vue-router';
-import { mockCourseService } from '../services/mockCourseService';
+const fetchCourses = async () => {
+    try {
+        isLoading.value = true;
+        const response = await courseService.getUserCourses();
+        courses.value = response.data || [];
+    } catch (error) {
+        console.error("Error fetching courses", error);
+    } finally {
+        isLoading.value = false;
+    }
+}
 
-const router = useRouter();
+onMounted(() => {
+    fetchCourses();
+})
 
 const createNewCourse = async () => {
     // Ideally open a modal for title, but for now create a default one and redirect
-    const newCourse = await mockCourseService.createCourse({
-        title: 'New Course',
-        status: 'Draft'
-    });
-    router.push(`/courses/${newCourse.id}/manage`);
+    try {
+        const newCourseKey = await courseService.createCourse({
+            title: 'New Course',
+            description: 'New course description'
+        });
+        // The spec says response is { course_id: uuid }, but usually accessing id directly might be needed
+        // Let's assume the backend returns the object as specified in the yaml
+        // checking yaml:
+        // responses:
+        //   '201':
+        //     content:
+        //       application/json:
+        //         schema:
+        //           properties:
+        //             course_id: uuid
+        
+        if (newCourseKey && newCourseKey.course_id) {
+             router.push(`/courses/${newCourseKey.course_id}/manage`);
+        }
+    } catch (e) {
+        console.error("Failed to create course", e);
+    }
 };
 </script>
 
