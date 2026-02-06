@@ -11,6 +11,16 @@ export const courseService = {
     }
   },
 
+  async getCategories(params = {}) {
+    try {
+      const response = await api.get('/categories', { params })
+      return response.data
+    } catch (error) {
+      console.error('Failed to fetch categories:', error)
+      throw error
+    }
+  },
+
   async getUserCourses() {
     try {
       const response = await api.get('/courses', {
