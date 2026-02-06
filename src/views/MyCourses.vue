@@ -1,5 +1,5 @@
 <script setup>
-  import { ref } from 'vue'
+  import { ref, onMounted, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { Plus, Compass, BookOpen } from 'lucide-vue-next'
   import { courseService } from '../services/courseService'
@@ -13,60 +13,83 @@
     { id: 'learning', label: 'Learning' },
   ]
 
-  // Dummy Data
-  const ownedCourses = ref([
-    {
-      id: 'o1',
-      title: 'Vue 3 Masterclass',
-      description: 'The complete guide to Vue 3, including Router, Vuex, and Composition API.',
-      thumbnail:
-        'https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2670&auto=format&fit=crop',
-      role: 'Owner',
-      modulesCount: 8,
-      chaptersCount: 42,
-      contributorsCount: 2,
-    },
-  ])
+  const coursesData = ref({
+    owned: [],
+    contributed: [],
+    learning: [],
+  })
 
-  const contributedCourses = ref([
-    {
-      id: 'c1',
-      title: 'Open Source 101',
-      description: 'A community driven course on how to contribute to open source projects.',
-      thumbnail:
-        'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2670&auto=format&fit=crop',
-      role: 'Contributor',
-      modulesCount: 5,
-      chaptersCount: 15,
-      lastContribution: '2 days ago',
-    },
-  ])
+  const pagination = ref({
+    owned: { total: 0, total_page: 1, limit: 12 },
+    contributed: { total: 0, total_page: 1, limit: 12 },
+    learning: { total: 0, total_page: 1, limit: 12 },
+  })
 
-  const learningCourses = ref([
-    {
-      id: 'l1',
-      title: 'Advanced JavaScript',
-      description: 'Deep dive into JS concepts like closures, promises, and async/await.',
-      thumbnail:
-        'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?q=80&w=2670&auto=format&fit=crop',
-      role: 'Learner',
-      progress: 75,
-    },
-    {
-      id: 'l2',
-      title: 'UI/UX Design Principles',
-      description: 'Learn the fundamental principles of great UI and UX design.',
-      thumbnail:
-        'https://images.unsplash.com/photo-1586717791821-3f44a5638d48?q=80&w=2670&auto=format&fit=crop',
-      role: 'Learner',
-      progress: 12,
-    },
-  ])
+  const loading = ref({
+    owned: false,
+    contributed: false,
+    learning: false,
+  })
 
-  // Helper to easily switch empty state for testing
-  // const ownedCourses = ref([]);
-  // const contributedCourses = ref([]);
-  // const learningCourses = ref([]);
+  const page = ref({
+    owned: 1,
+    contributed: 1,
+    learning: 1,
+  })
+
+  const LIMIT = 12
+
+  const mapTabToMyCourseParam = (tab) => {
+    switch (tab) {
+      case 'owned':
+        return 'owned'
+      case 'contributed':
+        return 'contributed'
+      case 'learning':
+        return 'enrolled'
+      default:
+        return 'owned'
+    }
+  }
+
+  const fetchCourses = async (tab) => {
+    loading.value[tab] = true
+    try {
+      const myCourseParam = mapTabToMyCourseParam(tab)
+      const response = await courseService.getCourses({
+        myCourse: myCourseParam,
+        page: page.value[tab],
+        limit: LIMIT,
+      })
+      coursesData.value[tab] = response.data || []
+      pagination.value[tab] = response.meta || {}
+    } catch (e) {
+      console.error(`Failed to fetch ${tab} courses`, e)
+    } finally {
+      loading.value[tab] = false
+    }
+  }
+
+  onMounted(() => {
+    fetchCourses(activeTab.value)
+  })
+
+  watch(activeTab, (newTab) => {
+    // Ideally we might want to cache or refetch on every tab switch.
+    // Let's refetch to keep data fresh, or check if empty.
+    // For now, let's fetch if empty or always fetch to ensure freshness.
+    // Let's fetch always.
+    fetchCourses(newTab)
+  })
+
+  const changePage = (delta) => {
+    const currentTab = activeTab.value
+    const newPage = page.value[currentTab] + delta
+    if (newPage > 0 && newPage <= (pagination.value[currentTab]?.total_page || 1)) {
+      page.value[currentTab] = newPage
+      fetchCourses(currentTab)
+    }
+  }
 
   const router = useRouter()
 
@@ -115,117 +138,214 @@
 
     <!-- Tab Content -->
     <div class="min-h-[400px]">
-      <!-- Owned Courses -->
-      <div v-if="activeTab === 'owned'">
-        <!-- Primary CTA -->
-        <div class="flex justify-end mb-6" v-if="ownedCourses.length > 0">
-          <button
-            @click="createNewCourse"
-            class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md flex items-center gap-2"
-          >
-            <Plus class="w-4 h-4" /> Create New Course
-          </button>
-        </div>
-
-        <div
-          v-if="ownedCourses.length > 0"
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-        >
-          <CourseCard
-            v-for="course in ownedCourses"
-            :key="course.id"
-            :course="course"
-            mode="owned"
-          />
-        </div>
-
-        <!-- Empty State -->
-        <div
-          v-else
-          class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
-        >
-          <div
-            class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
-          >
-            <Plus class="w-8 h-8" />
-          </div>
-          <h3 class="text-lg font-bold text-gray-900 mb-2">You haven't created any courses yet.</h3>
-          <p class="text-gray-500 mb-6">
-            Share your knowledge with the world by creating your first course.
-          </p>
-          <button
-            @click="createNewCourse"
-            class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-all shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2 mx-auto"
-          >
-            <Plus class="w-4 h-4" /> Create Your First Course
-          </button>
-        </div>
+      <!-- Loading State -->
+      <div v-if="loading[activeTab]" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
       </div>
 
-      <!-- Contributed Courses -->
-      <div v-if="activeTab === 'contributed'">
-        <div
-          v-if="contributedCourses.length > 0"
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-        >
-          <CourseCard
-            v-for="course in contributedCourses"
-            :key="course.id"
-            :course="course"
-            mode="contributed"
-          />
-        </div>
-
-        <!-- Empty State -->
-        <div
-          v-else
-          class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
-        >
-          <div
-            class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
-          >
-            <Plus class="w-8 h-8" />
+      <div v-else>
+        <!-- Owned Courses -->
+        <div v-if="activeTab === 'owned'">
+          <!-- Primary CTA -->
+          <div class="flex justify-end mb-6" v-if="coursesData.owned.length > 0">
+            <button
+              @click="createNewCourse"
+              class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md flex items-center gap-2"
+            >
+              <Plus class="w-4 h-4" /> Create New Course
+            </button>
           </div>
-          <h3 class="text-lg font-bold text-gray-900 mb-2">No contributions yet.</h3>
-          <p class="text-gray-500 mb-6">You haven't been added as a contributor to any courses.</p>
-        </div>
-      </div>
 
-      <!-- Learning Courses -->
-      <div v-if="activeTab === 'learning'">
-        <div
-          v-if="learningCourses.length > 0"
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-        >
-          <CourseCard
-            v-for="course in learningCourses"
-            :key="course.id"
-            :course="course"
-            mode="learning"
-          />
-        </div>
-
-        <!-- Empty State -->
-        <div
-          v-else
-          class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
-        >
           <div
-            class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
+            v-if="coursesData.owned.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            <BookOpen class="w-8 h-8" />
+            <CourseCard
+              v-for="course in coursesData.owned"
+              :key="course.id"
+              :course="course"
+              mode="owned"
+            />
           </div>
-          <h3 class="text-lg font-bold text-gray-900 mb-2">
-            You're not enrolled in any courses yet.
-          </h3>
-          <p class="text-gray-500 mb-6">
-            Explore our catalog and start learning something new today.
-          </p>
-          <button
-            class="px-5 py-2.5 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 hover:text-indigo-600 transition-all shadow-sm active:scale-95 flex items-center gap-2 mx-auto"
+
+          <!-- Empty State -->
+          <div
+            v-else
+            class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
           >
-            <Compass class="w-4 h-4" /> Browse Courses
-          </button>
+            <div
+              class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
+            >
+              <Plus class="w-8 h-8" />
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">You haven't created any courses yet.</h3>
+            <p class="text-gray-500 mb-6">
+              Share your knowledge with the world by creating your first course.
+            </p>
+            <button
+              @click="createNewCourse"
+              class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-all shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2 mx-auto"
+            >
+              <Plus class="w-4 h-4" /> Create Your First Course
+            </button>
+          </div>
+        </div>
+
+        <!-- Contributed Courses -->
+        <div v-if="activeTab === 'contributed'">
+          <div
+            v-if="coursesData.contributed.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            <CourseCard
+              v-for="course in coursesData.contributed"
+              :key="course.id"
+              :course="course"
+              mode="contributed"
+            />
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-else
+            class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
+          >
+            <div
+              class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
+            >
+              <Plus class="w-8 h-8" />
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">No contributions yet.</h3>
+            <p class="text-gray-500 mb-6">You haven't been added as a contributor to any courses.</p>
+          </div>
+        </div>
+
+        <!-- Learning Courses -->
+        <div v-if="activeTab === 'learning'">
+          <div
+            v-if="coursesData.learning.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            <CourseCard
+              v-for="course in coursesData.learning"
+              :key="course.id"
+              :course="course"
+              mode="learning"
+            />
+          </div>
+
+          <!-- Empty State -->
+          <div
+            v-else
+            class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-300"
+          >
+            <div
+              class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm text-gray-400"
+            >
+              <BookOpen class="w-8 h-8" />
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">
+              You're not enrolled in any courses yet.
+            </h3>
+            <p class="text-gray-500 mb-6">
+              Explore our catalog and start learning something new today.
+            </p>
+            <button
+              class="px-5 py-2.5 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 hover:text-indigo-600 transition-all shadow-sm active:scale-95 flex items-center gap-2 mx-auto"
+            >
+              <Compass class="w-4 h-4" /> Browse Courses
+            </button>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div
+          v-if="coursesData[activeTab].length > 0"
+          class="mt-8 flex justify-between items-center bg-white px-4 py-3 sm:px-6 border-t border-gray-200"
+        >
+          <div class="flex-1 flex justify-between sm:hidden">
+            <button
+              @click="changePage(-1)"
+              :disabled="page[activeTab] === 1"
+              class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <button
+              @click="changePage(1)"
+              :disabled="page[activeTab] >= pagination[activeTab]?.total_page"
+              class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
+          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-gray-700">
+                Showing
+                <span class="font-medium">{{
+                  (page[activeTab] - 1) * pagination[activeTab]?.limit + 1
+                }}</span>
+                to
+                <span class="font-medium">{{
+                  Math.min(
+                    page[activeTab] * pagination[activeTab]?.limit,
+                    pagination[activeTab]?.total
+                  )
+                }}</span>
+                of
+                <span class="font-medium">{{ pagination[activeTab]?.total }}</span>
+                results
+              </p>
+            </div>
+            <div>
+              <nav
+                class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px"
+                aria-label="Pagination"
+              >
+                <button
+                  @click="changePage(-1)"
+                  :disabled="page[activeTab] === 1"
+                  class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <span class="sr-only">Previous</span>
+                  <svg
+                    class="h-5 w-5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                </button>
+                <button
+                  @click="changePage(1)"
+                  :disabled="page[activeTab] >= pagination[activeTab]?.total_page"
+                  class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <span class="sr-only">Next</span>
+                  <svg
+                    class="h-5 w-5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                </button>
+              </nav>
+            </div>
+          </div>
         </div>
       </div>
     </div>

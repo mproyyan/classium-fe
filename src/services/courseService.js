@@ -1,6 +1,16 @@
 import api from '../api/axios'
 
 export const courseService = {
+  async getCourses(params = {}) {
+    try {
+      const response = await api.get('/courses', { params })
+      return response.data
+    } catch (error) {
+      console.error('Failed to fetch courses:', error)
+      throw error
+    }
+  },
+
   async getUserCourses() {
     try {
       const response = await api.get('/courses', {

@@ -112,7 +112,7 @@
               >
             </h2>
             <router-link
-              to="/my-courses"
+              :to="{ name: 'MyCourses' }"
               class="text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
               >View All</router-link
             >
