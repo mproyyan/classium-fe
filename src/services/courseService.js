@@ -54,5 +54,55 @@ export const courseService = {
       console.error(`Failed to delete course ${id}:`, error);
       throw error;
     }
+  },
+
+  async getModules(courseId) {
+    try {
+      const response = await api.get(`/courses/${courseId}/modules`);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to fetch modules for course ${courseId}:`, error);
+      throw error;
+    }
+  },
+
+  async createModule(courseId, moduleData) {
+    try {
+      const response = await api.post(`/courses/${courseId}/modules`, moduleData);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to create module for course ${courseId}:`, error);
+      throw error;
+    }
+  },
+
+  async updateModule(courseId, moduleId, moduleData) {
+    try {
+      const response = await api.patch(`/courses/${courseId}/modules/${moduleId}`, moduleData);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to update module ${moduleId}:`, error);
+      throw error;
+    }
+  },
+
+  async deleteModule(courseId, moduleId) {
+    try {
+      await api.delete(`/courses/${courseId}/modules/${moduleId}`);
+      return true;
+    } catch (error) {
+      console.error(`Failed to delete module ${moduleId}:`, error);
+      throw error;
+    }
+  },
+
+  async reorderModules(courseId, orderIds) {
+    try {
+      const response = await api.put(`/courses/${courseId}/modules`, { order: orderIds });
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to reorder modules for course ${courseId}:`, error);
+      throw error;
+    }
   }
 };

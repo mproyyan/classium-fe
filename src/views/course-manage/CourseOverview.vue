@@ -13,7 +13,7 @@ const form = ref({
     title: '',
     description: '',
     status: 'draft',
-    category_id: ''
+    category_id: null
 });
 const loading = ref(true);
 const saving = ref(false);
@@ -52,9 +52,14 @@ const emit = defineEmits(['course-updated']);
 const save = async () => {
     saving.value = true;
     try {
+        if (!form.value.category_id) {
+            form.value.category_id = null;
+        }
+
         await courseService.updateCourse(courseId, {
             ...form.value,
         });
+        
         alert('Course settings saved successfully.');
         emit('course-updated');
     } catch (e) {

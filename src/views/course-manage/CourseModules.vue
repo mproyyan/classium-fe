@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { mockCourseService } from '../../services/mockCourseService';
+import { courseService } from '../../services/courseService';
 import BaseModal from '../../components/common/BaseModal.vue';
 import { Pencil, Trash2, GripVertical, Settings } from 'lucide-vue-next';
 
@@ -20,13 +20,13 @@ const modalLoading = ref(false);
 const hasOrderChanged = ref(false);
 
 // Forms
-const createForm = ref({ title: '', description: '', status: 'Draft' });
-const editForm = ref({ id: null, title: '', description: '', status: 'Draft' });
+const createForm = ref({ title: '', description: '' });
+const editForm = ref({ id: null, title: '', description: '', status: 'draft' });
 const moduleToDelete = ref(null);
 
 const loadModules = async () => {
     loading.value = true;
-    modules.value = await mockCourseService.getModules(courseId);
+    modules.value = await courseService.getModules(courseId);
     hasOrderChanged.value = false;
     loading.value = false;
 };
@@ -35,13 +35,13 @@ onMounted(loadModules);
 
 // Create Module
 const openCreateModal = () => {
-    createForm.value = { title: '', description: '', status: 'Draft' };
+    createForm.value = { title: '', description: '' };
     isCreateModalOpen.value = true;
 };
 
 const handleCreate = async () => {
     modalLoading.value = true;
-    await mockCourseService.createModule(courseId, createForm.value);
+    await courseService.createModule(courseId, createForm.value);
     await loadModules();
     modalLoading.value = false;
     isCreateModalOpen.value = false;
@@ -55,7 +55,7 @@ const openEditModal = (module) => {
 
 const handleUpdate = async () => {
     modalLoading.value = true;
-    await mockCourseService.updateModule(courseId, editForm.value.id, editForm.value);
+    await courseService.updateModule(courseId, editForm.value.id, editForm.value);
     await loadModules();
     modalLoading.value = false;
     isEditModalOpen.value = false;
@@ -70,7 +70,7 @@ const openDeleteModal = (module) => {
 const handleDelete = async () => {
     if (!moduleToDelete.value) return;
     modalLoading.value = true;
-    await mockCourseService.deleteModule(courseId, moduleToDelete.value.id);
+    await courseService.deleteModule(courseId, moduleToDelete.value.id);
     await loadModules();
     modalLoading.value = false;
     isDeleteModalOpen.value = false;
@@ -92,7 +92,7 @@ const moveModule = (index, direction) => {
 const saveOrder = async () => {
     loading.value = true;
     const orderIds = modules.value.map(m => m.id);
-    await mockCourseService.updateModulesOrder(courseId, orderIds);
+    await courseService.reorderModules(courseId, orderIds);
     await loadModules();
 };
 
@@ -139,13 +139,7 @@ const manageModule = (moduleId) => {
                 <label class="block text-sm font-medium text-gray-700">Description</label>
                 <textarea v-model="createForm.description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border px-3 py-2"></textarea>
             </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Status</label>
-                <select v-model="createForm.status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border px-3 py-2">
-                    <option value="Draft">Draft</option>
-                    <option value="Published">Published</option>
-                </select>
-            </div>
+
         </div>
     </BaseModal>
 
@@ -170,8 +164,8 @@ const manageModule = (moduleId) => {
              <div>
                 <label class="block text-sm font-medium text-gray-700">Status</label>
                 <select v-model="editForm.status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border px-3 py-2">
-                    <option value="Draft">Draft</option>
-                    <option value="Published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
                 </select>
             </div>
         </div>
@@ -213,12 +207,12 @@ const manageModule = (moduleId) => {
                 <div>
                      <div class="flex items-center gap-2">
                          <h3 class="text-lg font-medium text-gray-900">{{ module.title }}</h3>
-                         <span :class="module.status === 'Published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" class="px-2 py-0.5 rounded text-xs font-medium">
-                            {{ module.status || 'Draft' }}
+                         <span :class="module.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" class="px-2 py-0.5 rounded text-xs font-medium capitalize">
+                            {{ module.status || 'draft' }}
                          </span>
                      </div>
                      <p v-if="module.description" class="text-sm text-gray-500 mt-1 line-clamp-1">{{ module.description }}</p>
-                     <p class="text-xs text-gray-400 mt-1">{{ module.chapters ? module.chapters.length : 0 }} chapters</p>
+                     <p class="text-xs text-gray-400 mt-1">{{ module.chapters_count }} chapters</p>
                 </div>
             </div>
             <div class="flex items-center gap-3 self-end sm:self-center">
