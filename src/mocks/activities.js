@@ -4,20 +4,20 @@ export const mockActivities = [
     type: 'content',
     text: 'New chapter added in "Introduction to Golang"',
     time: '2 hours ago',
-    icon: 'BookOpen'
+    icon: 'BookOpen',
   },
   {
     id: 'a2',
     type: 'discussion',
     text: '2 new replies in Chapter: Context in Go',
     time: '4 hours ago',
-    icon: 'MessageSquare'
+    icon: 'MessageSquare',
   },
   {
     id: 'a3',
     type: 'collab',
     text: 'Sarah updated the syllabus for "System Design"',
     time: 'Yesterday',
-    icon: 'Users'
-  }
-];
+    icon: 'Users',
+  },
+]

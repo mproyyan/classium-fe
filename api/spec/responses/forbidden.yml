@@ -5,6 +5,6 @@ content:
       $ref: '../schemas/error-response.yml'
     example:
       error:
-        code: "FORBIDDEN"
-        message: "Anda tidak memiliki akses ke sumber daya ini"
+        code: 'FORBIDDEN'
+        message: 'Anda tidak memiliki akses ke sumber daya ini'
         details: null

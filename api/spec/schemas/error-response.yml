@@ -6,10 +6,10 @@ properties:
     properties:
       code:
         type: string
-        example: "USER_NOT_FOUND"
+        example: 'USER_NOT_FOUND'
       message:
         type: string
-        example: "User tidak ditemukan"
+        example: 'User tidak ditemukan'
       details:
         nullable: true
         oneOf:

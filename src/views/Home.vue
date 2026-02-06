@@ -1,11 +1,11 @@
 <script setup>
-import Hero from '../components/Hero.vue'
-import ProblemSolution from '../components/ProblemSolution.vue'
-import HowItWorks from '../components/HowItWorks.vue'
-import KeyFeatures from '../components/KeyFeatures.vue'
-import TargetAudience from '../components/TargetAudience.vue'
-import FinalCTA from '../components/FinalCTA.vue'
-import Footer from '../components/Footer.vue'
+  import Hero from '../components/Hero.vue'
+  import ProblemSolution from '../components/ProblemSolution.vue'
+  import HowItWorks from '../components/HowItWorks.vue'
+  import KeyFeatures from '../components/KeyFeatures.vue'
+  import TargetAudience from '../components/TargetAudience.vue'
+  import FinalCTA from '../components/FinalCTA.vue'
+  import Footer from '../components/Footer.vue'
 </script>
 
 <template>

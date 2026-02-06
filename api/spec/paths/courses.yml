@@ -14,8 +14,8 @@ post:
             description:
               type: string
         example:
-          title: "Introduction to Web Development"
-          description: "Learn the basics of HTML, CSS, and JavaScript"
+          title: 'Introduction to Web Development'
+          description: 'Learn the basics of HTML, CSS, and JavaScript'
   responses:
     '201':
       description: Course created

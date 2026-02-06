@@ -1,4 +1,4 @@
-import api from '../api/axios';
+import api from '../api/axios'
 
 export const courseService = {
   async getUserCourses() {
@@ -8,172 +8,172 @@ export const courseService = {
           myCourse: 'all',
           limit: 9,
         },
-      });
-      return response.data;
+      })
+      return response.data
     } catch (error) {
-      console.error('Failed to fetch user courses:', error);
-      throw error;
+      console.error('Failed to fetch user courses:', error)
+      throw error
     }
   },
 
   async createCourse(courseData) {
     try {
-      const response = await api.post('/courses', courseData);
-      return response.data;
+      const response = await api.post('/courses', courseData)
+      return response.data
     } catch (error) {
-      console.error('Failed to create course:', error);
-      throw error;
+      console.error('Failed to create course:', error)
+      throw error
     }
   },
 
   async getCourseById(id) {
     try {
-      const response = await api.get(`/courses/${id}`);
-      return response.data;
+      const response = await api.get(`/courses/${id}`)
+      return response.data
     } catch (error) {
-      console.error(`Failed to fetch course ${id}:`, error);
-      throw error;
+      console.error(`Failed to fetch course ${id}:`, error)
+      throw error
     }
   },
 
   async updateCourse(id, courseData) {
     try {
-      const response = await api.patch(`/courses/${id}`, courseData);
-      return response.data;
+      const response = await api.patch(`/courses/${id}`, courseData)
+      return response.data
     } catch (error) {
-      console.error(`Failed to update course ${id}:`, error);
-      throw error;
+      console.error(`Failed to update course ${id}:`, error)
+      throw error
     }
   },
 
   async deleteCourse(id) {
     try {
-      const response = await api.delete(`/courses/${id}`);
-      return true;
+      await api.delete(`/courses/${id}`)
+      return true
     } catch (error) {
-      console.error(`Failed to delete course ${id}:`, error);
-      throw error;
+      console.error(`Failed to delete course ${id}:`, error)
+      throw error
     }
   },
 
   async getModules(courseId) {
     try {
-      const response = await api.get(`/courses/${courseId}/modules`);
-      return response.data;
+      const response = await api.get(`/courses/${courseId}/modules`)
+      return response.data
     } catch (error) {
-      console.error(`Failed to fetch modules for course ${courseId}:`, error);
-      throw error;
+      console.error(`Failed to fetch modules for course ${courseId}:`, error)
+      throw error
     }
   },
 
   async createModule(courseId, moduleData) {
     try {
-      const response = await api.post(`/courses/${courseId}/modules`, moduleData);
-      return response.data;
+      const response = await api.post(`/courses/${courseId}/modules`, moduleData)
+      return response.data
     } catch (error) {
-      console.error(`Failed to create module for course ${courseId}:`, error);
-      throw error;
+      console.error(`Failed to create module for course ${courseId}:`, error)
+      throw error
     }
   },
 
   async updateModule(courseId, moduleId, moduleData) {
     try {
-      const response = await api.patch(`/courses/${courseId}/modules/${moduleId}`, moduleData);
-      return response.data;
+      const response = await api.patch(`/courses/${courseId}/modules/${moduleId}`, moduleData)
+      return response.data
     } catch (error) {
-      console.error(`Failed to update module ${moduleId}:`, error);
-      throw error;
+      console.error(`Failed to update module ${moduleId}:`, error)
+      throw error
     }
   },
 
   async deleteModule(courseId, moduleId) {
     try {
-      await api.delete(`/courses/${courseId}/modules/${moduleId}`);
-      return true;
+      await api.delete(`/courses/${courseId}/modules/${moduleId}`)
+      return true
     } catch (error) {
-      console.error(`Failed to delete module ${moduleId}:`, error);
-      throw error;
+      console.error(`Failed to delete module ${moduleId}:`, error)
+      throw error
     }
   },
 
   async reorderModules(courseId, orderIds) {
     try {
-      const response = await api.put(`/courses/${courseId}/modules`, { order: orderIds });
-      return response.data;
+      const response = await api.put(`/courses/${courseId}/modules`, { order: orderIds })
+      return response.data
     } catch (error) {
-      console.error(`Failed to reorder modules for course ${courseId}:`, error);
-      throw error;
+      console.error(`Failed to reorder modules for course ${courseId}:`, error)
+      throw error
     }
   },
 
   async getModule(courseId, moduleId) {
     try {
-      const response = await api.get(`/courses/${courseId}/modules/${moduleId}`);
-      return response.data;
+      const response = await api.get(`/courses/${courseId}/modules/${moduleId}`)
+      return response.data
     } catch (error) {
-       console.error(`Failed to fetch module ${moduleId}:`, error);
-       throw error;
+      console.error(`Failed to fetch module ${moduleId}:`, error)
+      throw error
     }
   },
 
   async getChapter(moduleId, chapterId) {
-      try {
-          const response = await api.get(`/modules/${moduleId}/chapters/${chapterId}`);
-          return response.data;
-      } catch (error) {
-          console.error(`Failed to fetch chapter ${chapterId}:`, error);
-          throw error;
-      }
+    try {
+      const response = await api.get(`/modules/${moduleId}/chapters/${chapterId}`)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch chapter ${chapterId}:`, error)
+      throw error
+    }
   },
 
   async getChapters(moduleId) {
-      try {
-          const response = await api.get(`/modules/${moduleId}/chapters`);
-          return response.data;
-      } catch (error) {
-          console.error(`Failed to fetch chapters for module ${moduleId}:`, error);
-          throw error;
-      }
+    try {
+      const response = await api.get(`/modules/${moduleId}/chapters`)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch chapters for module ${moduleId}:`, error)
+      throw error
+    }
   },
 
   async createChapter(courseId, moduleId, chapterData) {
-      try {
-          const response = await api.post(`/modules/${moduleId}/chapters`, chapterData);
-          return response.data;
-      } catch (error) {
-          console.error(`Failed to create chapter for module ${moduleId}:`, error);
-          throw error;
-      }
+    try {
+      const response = await api.post(`/modules/${moduleId}/chapters`, chapterData)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to create chapter for module ${moduleId}:`, error)
+      throw error
+    }
   },
 
   async updateChapter(courseId, moduleId, chapterId, chapterData) {
-      try {
-          // The path is /modules/{moduleId}/chapters/{chapterId} based on openapi.yml
-          const response = await api.patch(`/modules/${moduleId}/chapters/${chapterId}`, chapterData);
-          return response.data;
-      } catch (error) {
-          console.error(`Failed to update chapter ${chapterId}:`, error);
-          throw error;
-      }
+    try {
+      // The path is /modules/{moduleId}/chapters/{chapterId} based on openapi.yml
+      const response = await api.patch(`/modules/${moduleId}/chapters/${chapterId}`, chapterData)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to update chapter ${chapterId}:`, error)
+      throw error
+    }
   },
 
   async deleteChapter(courseId, moduleId, chapterId) {
-      try {
-           await api.delete(`/modules/${moduleId}/chapters/${chapterId}`);
-           return true;
-      } catch (error) {
-          console.error(`Failed to delete chapter ${chapterId}:`, error);
-          throw error;
-      }
+    try {
+      await api.delete(`/modules/${moduleId}/chapters/${chapterId}`)
+      return true
+    } catch (error) {
+      console.error(`Failed to delete chapter ${chapterId}:`, error)
+      throw error
+    }
   },
 
   async reorderChapters(courseId, moduleId, orderIds) {
-      try {
-          const response = await api.put(`/modules/${moduleId}/chapters`, { order: orderIds });
-          return response.data;
-      } catch (error) {
-          console.error(`Failed to reorder chapters for module ${moduleId}:`, error);
-          throw error;
-      }
-  }
-};
+    try {
+      const response = await api.put(`/modules/${moduleId}/chapters`, { order: orderIds })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to reorder chapters for module ${moduleId}:`, error)
+      throw error
+    }
+  },
+}

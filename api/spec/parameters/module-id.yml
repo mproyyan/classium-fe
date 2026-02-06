@@ -4,4 +4,4 @@ required: true
 schema:
   type: string
   format: uuid
-  example: "7ba6b333-6629-456d-b80c-0744654b5000"
+  example: '7ba6b333-6629-456d-b80c-0744654b5000'

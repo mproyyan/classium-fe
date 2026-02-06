@@ -24,50 +24,60 @@
                 </div>
                 <div>
                   <p class="text-sm font-medium text-indigo-600 truncate">{{ role.name }}</p>
-                  <p class="mt-1 text-xs text-gray-500">{{ role.description || 'No description' }}</p>
+                  <p class="mt-1 text-xs text-gray-500">
+                    {{ role.description || 'No description' }}
+                  </p>
                 </div>
               </div>
               <div class="flex items-center">
-                 <span class="text-gray-400">
-                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                      <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
-                    </svg>
-                 </span>
+                <span class="text-gray-400">
+                  <svg
+                    class="h-5 w-5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                </span>
               </div>
             </div>
           </router-link>
         </li>
       </ul>
-      <div v-if="roles.length === 0" class="p-8 text-center text-gray-500">
-        No roles found.
-      </div>
+      <div v-if="roles.length === 0" class="p-8 text-center text-gray-500">No roles found.</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import api from '../../api/axios';
+  import { ref, onMounted } from 'vue'
+  import api from '../../api/axios'
 
-const roles = ref([]);
-const loading = ref(true);
-const error = ref(null);
+  const roles = ref([])
+  const loading = ref(true)
+  const error = ref(null)
 
-const fetchRoles = async () => {
-  try {
-    loading.value = true;
-    const response = await api.get('/roles');
-    // Adapt details based on actual API response structure
-    roles.value = response.data.data || response.data; 
-  } catch (err) {
-    console.error('Failed to fetch roles', err);
-    error.value = 'Failed to load roles. Please try again.';
-  } finally {
-    loading.value = false;
+  const fetchRoles = async () => {
+    try {
+      loading.value = true
+      const response = await api.get('/roles')
+      // Adapt details based on actual API response structure
+      roles.value = response.data.data || response.data
+    } catch (err) {
+      console.error('Failed to fetch roles', err)
+      error.value = 'Failed to load roles. Please try again.'
+    } finally {
+      loading.value = false
+    }
   }
-};
 
-onMounted(() => {
-  fetchRoles();
-});
+  onMounted(() => {
+    fetchRoles()
+  })
 </script>

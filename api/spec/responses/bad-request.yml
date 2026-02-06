@@ -5,8 +5,8 @@ content:
       $ref: '../schemas/error-response.yml'
     example:
       error:
-        code: "VALIDATION_ERROR"
-        message: "Input data tidak valid"
+        code: 'VALIDATION_ERROR'
+        message: 'Input data tidak valid'
         details:
-          - field: "title"
-            issue: "Wajib diisi"
+          - field: 'title'
+            issue: 'Wajib diisi'
