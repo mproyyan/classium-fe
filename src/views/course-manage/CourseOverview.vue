@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { mockCourseService } from '../../services/mockCourseService';
+import { courseService } from '../../services/courseService';
+import { categoryService } from '../../services/categoryService';
 import BaseModal from '../../components/common/BaseModal.vue';
 import { Trash2 } from 'lucide-vue-next';
 
@@ -11,8 +12,8 @@ const courseId = route.params.id;
 const form = ref({
     title: '',
     description: '',
-    status: 'Draft',
-    category: ''
+    status: 'draft',
+    category_id: ''
 });
 const loading = ref(true);
 const saving = ref(false);
@@ -24,28 +25,44 @@ const isDeleting = ref(false);
 const categories = ref([]);
 
 onMounted(async () => {
-   const [course, cats] = await Promise.all([
-       mockCourseService.getCourse(courseId),
-       mockCourseService.getCategories()
-   ]);
-   
-   if(course) {
-       form.value = {
-           title: course.title,
-           description: course.description,
-           status: course.status || 'Draft',
-           category: course.category || ''
-       };
+   try {
+       const [course, cats] = await Promise.all([
+           courseService.getCourseById(courseId),
+           categoryService.getCategories()
+       ]);
+       
+       if(course) {
+           form.value = {
+               title: course.title,
+               description: course.description,
+               status: course.status || 'draft',
+               category_id: course.category ? course.category.id : ''
+           };
+       }
+       categories.value = cats;
+   } catch (e) {
+       console.error("Failed to load course details", e);
+   } finally {
+       loading.value = false;
    }
-   categories.value = cats;
-   loading.value = false;
 });
+
+const emit = defineEmits(['course-updated']);
 
 const save = async () => {
     saving.value = true;
-    await mockCourseService.updateCourse(courseId, form.value);
-    saving.value = false;
-    alert('Course settings saved successfully.');
+    try {
+        await courseService.updateCourse(courseId, {
+            ...form.value,
+        });
+        alert('Course settings saved successfully.');
+        emit('course-updated');
+    } catch (e) {
+        console.error("Failed to save", e);
+        alert('Failed to save changes');
+    } finally {
+        saving.value = false;
+    }
 };
 
 const openDeleteModal = () => {
@@ -54,11 +71,15 @@ const openDeleteModal = () => {
 
 const handleDelete = async () => {
     isDeleting.value = true;
-    const success = await mockCourseService.deleteCourse(courseId);
-    isDeleting.value = false;
-    isDeleteModalOpen.value = false;
-    if (success) {
+    try {
+        await courseService.deleteCourse(courseId);
+        isDeleting.value = false;
+        isDeleteModalOpen.value = false;
         router.push({ name: 'Dashboard' }); // Redirect to dashboard or course list
+    } catch (e) {
+        console.error("Failed to delete", e);
+        isDeleting.value = false;
+        // Optionally show error
     }
 };
 </script>
@@ -78,17 +99,17 @@ const handleDelete = async () => {
               <div>
                   <label class="block text-sm font-medium text-gray-700">Status</label>
                   <select v-model="form.status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border">
-                      <option value="Draft">Draft</option>
-                      <option value="Published">Published</option>
+                      <option value="draft">Draft</option>
+                      <option value="published">Published</option>
                   </select>
               </div>
 
                <!-- Category -->
               <div>
                   <label class="block text-sm font-medium text-gray-700">Category</label>
-                   <select v-model="form.category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border">
+                   <select v-model="form.category_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border">
                       <option value="" disabled>Select a category</option>
-                      <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                      <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                   </select>
               </div>
 

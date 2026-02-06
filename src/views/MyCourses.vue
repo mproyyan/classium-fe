@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { Plus, Compass, BookOpen } from 'lucide-vue-next';
+import { courseService } from '../services/courseService';
 import CourseCard from '../components/common/CourseCard.vue';
 
 const activeTab = ref('owned'); // 'owned', 'contributed', 'learning'
@@ -62,6 +64,23 @@ const learningCourses = ref([
 // const contributedCourses = ref([]);
 // const learningCourses = ref([]);
 
+const router = useRouter();
+
+const createNewCourse = async () => {
+    try {
+        const newCourseKey = await courseService.createCourse({
+            title: 'Your Title',
+            description: 'Your Description'
+        });
+        
+        if (newCourseKey && newCourseKey.course_id) {
+             router.push(`/courses/${newCourseKey.course_id}/manage`);
+        }
+    } catch (e) {
+        console.error("Failed to create course", e);
+    }
+};
+
 </script>
 
 <template>
@@ -99,7 +118,7 @@ const learningCourses = ref([
       <div v-if="activeTab === 'owned'">
          <!-- Primary CTA -->
          <div class="flex justify-end mb-6" v-if="ownedCourses.length > 0">
-            <button class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md flex items-center gap-2">
+            <button @click="createNewCourse" class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-all shadow-md flex items-center gap-2">
                 <Plus class="w-4 h-4" /> Create New Course
             </button>
          </div>
@@ -120,7 +139,7 @@ const learningCourses = ref([
              </div>
              <h3 class="text-lg font-bold text-gray-900 mb-2">You haven't created any courses yet.</h3>
              <p class="text-gray-500 mb-6">Share your knowledge with the world by creating your first course.</p>
-             <button class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-all shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2 mx-auto">
+             <button @click="createNewCourse" class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-all shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-2 mx-auto">
                 <Plus class="w-4 h-4" /> Create Your First Course
              </button>
          </div>

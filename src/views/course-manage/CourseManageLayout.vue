@@ -1,9 +1,9 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { mockCourseService } from '../../services/mockCourseService';
+import { courseService } from '../../services/courseService';
 import { useAuthStore } from '../../stores/auth';
-import { User, Shield } from 'lucide-vue-next';
+import { User } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 
@@ -22,7 +22,15 @@ const tabs = [
 ];
 
 const loadCourse = async () => {
-    course.value = await mockCourseService.getCourse(courseId);
+    try {
+        const data = await courseService.getCourseById(courseId);
+        course.value = data;
+        if (data.role) {
+            userRole.value = data.role.charAt(0).toUpperCase() + data.role.slice(1);
+        }
+    } catch (e) {
+        console.error("Failed to load course", e);
+    }
 };
 
 onMounted(() => {
@@ -39,22 +47,19 @@ const navigateToTab = (routeName) => {
 };
 
 const publishCourse = async () => {
-    if(course.value.status === 'Draft') {
-        await mockCourseService.updateCourse(courseId, { status: 'Published' });
-    } else {
-        await mockCourseService.updateCourse(courseId, { status: 'Draft' });
+    try {
+        const newStatus = course.value.status === 'published' ? 'draft' : 'published'; 
+        await courseService.updateCourse(courseId, { status: newStatus });
+        loadCourse();
+    } catch (e) {
+         console.error("Failed to update status", e);
     }
-    loadCourse();
 };
 
 </script>
 
 <template>
   <div class="min-h-screen bg-gray-50 font-sans">
-    <!-- Top Navbar Placeholder (assuming App has one, but this is specific context) -->
-    <!-- We can rely on the App's sidebar/navbar if it exists, or build a simple one. 
-         For this specific task "Course Management Workspace", let's make it look like a contained workspace. -->
-
     <div v-if="course" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       
       <!-- Course Header -->
@@ -63,7 +68,7 @@ const publishCourse = async () => {
            <div>
                <h1 class="text-3xl font-semibold text-gray-900 flex items-center gap-3">
                    {{ course.title }}
-                   <span :class="course.status === 'Published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" class="px-2.5 py-0.5 rounded-full text-xs font-medium">
+                   <span :class="[course.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800', 'capitalize']" class="px-2.5 py-0.5 rounded-full text-xs font-medium">
                        {{ course.status }}
                    </span>
                </h1>
@@ -99,7 +104,7 @@ const publishCourse = async () => {
 
       <!-- Content Area -->
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 min-h-[500px]">
-          <router-view></router-view>
+          <router-view @course-updated="loadCourse"></router-view>
       </div>
 
     </div>

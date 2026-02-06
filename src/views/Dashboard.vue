@@ -47,25 +47,14 @@ onMounted(() => {
 })
 
 const createNewCourse = async () => {
-    // Ideally open a modal for title, but for now create a default one and redirect
     try {
         const newCourseKey = await courseService.createCourse({
-            title: 'New Course',
-            description: 'New course description'
+            title: 'Your Title',
+            description: 'Your Description'
         });
-        // The spec says response is { course_id: uuid }, but usually accessing id directly might be needed
-        // Let's assume the backend returns the object as specified in the yaml
-        // checking yaml:
-        // responses:
-        //   '201':
-        //     content:
-        //       application/json:
-        //         schema:
-        //           properties:
-        //             course_id: uuid
         
         if (newCourseKey && newCourseKey.course_id) {
-             router.push(`/courses/${newCourseKey.course_id}/manage`);
+          router.push(`/courses/${newCourseKey.course_id}/manage`);
         }
     } catch (e) {
         console.error("Failed to create course", e);

@@ -30,7 +30,6 @@ const routes = [
     path: '/my-courses',
     name: 'MyCourses',
     component: MyCourses,
-    component: MyCourses,
     meta: { requiresAuth: true }
   },
   {

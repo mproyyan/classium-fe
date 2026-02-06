@@ -34,5 +34,25 @@ export const courseService = {
       console.error(`Failed to fetch course ${id}:`, error);
       throw error;
     }
+  },
+
+  async updateCourse(id, courseData) {
+    try {
+      const response = await api.patch(`/courses/${id}`, courseData);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to update course ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async deleteCourse(id) {
+    try {
+      const response = await api.delete(`/courses/${id}`);
+      return true;
+    } catch (error) {
+      console.error(`Failed to delete course ${id}:`, error);
+      throw error;
+    }
   }
 };
