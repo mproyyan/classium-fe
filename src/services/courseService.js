@@ -116,6 +116,16 @@ export const courseService = {
     }
   },
 
+  async getChapter(moduleId, chapterId) {
+      try {
+          const response = await api.get(`/modules/${moduleId}/chapters/${chapterId}`);
+          return response.data;
+      } catch (error) {
+          console.error(`Failed to fetch chapter ${chapterId}:`, error);
+          throw error;
+      }
+  },
+
   async getChapters(moduleId) {
       try {
           const response = await api.get(`/modules/${moduleId}/chapters`);
