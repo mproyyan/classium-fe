@@ -178,7 +178,9 @@
             >
               <Plus class="w-8 h-8" />
             </div>
-            <h3 class="text-lg font-bold text-gray-900 mb-2">You haven't created any courses yet.</h3>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">
+              You haven't created any courses yet.
+            </h3>
             <p class="text-gray-500 mb-6">
               Share your knowledge with the world by creating your first course.
             </p>
@@ -216,7 +218,9 @@
               <Plus class="w-8 h-8" />
             </div>
             <h3 class="text-lg font-bold text-gray-900 mb-2">No contributions yet.</h3>
-            <p class="text-gray-500 mb-6">You haven't been added as a contributor to any courses.</p>
+            <p class="text-gray-500 mb-6">
+              You haven't been added as a contributor to any courses.
+            </p>
           </div>
         </div>
 
@@ -290,7 +294,7 @@
                 <span class="font-medium">{{
                   Math.min(
                     page[activeTab] * pagination[activeTab]?.limit,
-                    pagination[activeTab]?.total
+                    pagination[activeTab]?.total,
                   )
                 }}</span>
                 of

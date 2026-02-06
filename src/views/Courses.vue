@@ -29,7 +29,7 @@
     if (resetPage) {
       pagination.value.page = 1
     }
-    
+
     loading.value = true
     try {
       const params = {
@@ -48,13 +48,13 @@
 
       const response = await courseService.getCourses(params)
       courses.value = response.data || []
-      
+
       if (response.meta) {
         pagination.value = {
-            ...pagination.value,
-            total: response.meta.total,
-            total_page: response.meta.total_page,
-            page: response.meta.page // sync backend page
+          ...pagination.value,
+          total: response.meta.total,
+          total_page: response.meta.total_page,
+          page: response.meta.page, // sync backend page
         }
       }
     } catch (error) {
@@ -93,15 +93,12 @@
       debounceTimeout = setTimeout(() => {
         fetchCourses(true)
       }, 1000)
-    }
+    },
   )
 
-  watch(
-      [() => filters.value.categoryId, () => filters.value.sortBy],
-      () => {
-          fetchCourses(true)
-      }
-  )
+  watch([() => filters.value.categoryId, () => filters.value.sortBy], () => {
+    fetchCourses(true)
+  })
 </script>
 
 <template>
@@ -164,16 +161,8 @@
 
     <div v-else>
       <!-- Course Grid -->
-      <div
-        v-if="courses.length > 0"
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        <CourseCard
-          v-for="course in courses"
-          :key="course.id"
-          :course="course"
-          mode="browse"
-        />
+      <div v-if="courses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <CourseCard v-for="course in courses" :key="course.id" :course="course" mode="browse" />
       </div>
 
       <!-- Empty State -->
@@ -193,10 +182,10 @@
         >
           <ArrowLeft class="w-4 h-4" />
         </button>
-        
+
         <!-- Simply showing current page / total pages for now to be safe, easier to implement -->
         <span class="text-gray-700 font-medium px-4">
-            Page {{ pagination.page }} of {{ pagination.total_page }}
+          Page {{ pagination.page }} of {{ pagination.total_page }}
         </span>
 
         <button
