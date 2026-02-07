@@ -1,9 +1,20 @@
 <script setup>
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import { useRoute } from 'vue-router'
-  import { mockCourseService } from '../../services/mockCourseService'
-  import { Search, MoreVertical, UserX, UserCheck, Trash2, User, UserPlus } from 'lucide-vue-next'
+  import { courseService } from '../../services/courseService'
+  import {
+    Search,
+    MoreVertical,
+    UserX,
+    UserCheck,
+    Trash2,
+    User,
+    UserPlus,
+    ChevronLeft,
+    ChevronRight,
+  } from 'lucide-vue-next'
   import BaseModal from '../../components/common/BaseModal.vue'
+  import UserSearchInput from '../../components/common/UserSearchInput.vue'
   import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue'
 
   const route = useRoute()
@@ -15,19 +26,35 @@
   const filterStatus = ref('')
   const searchQuery = ref('')
 
+  // Pagination State
+  const page = ref(1)
+  const limit = ref(20)
+  const total = ref(0)
+  const totalPages = computed(() => Math.ceil(total.value / limit.value))
+
   // Modals State
   const modalState = ref({
     isOpen: false,
-    type: 'ban', // ban, unban, remove
+    type: 'ban', // ban, unban, remove, invite
     targetUser: null,
     isLoading: false,
+    reason: '', // for ban
+    selectedUserToAdd: null, // for invite
   })
 
   // Load Data
   const loadLearners = async () => {
     loading.value = true
     try {
-      learners.value = await mockCourseService.getLearners(courseId)
+      const params = {
+        page: page.value,
+        limit: limit.value,
+        search: searchQuery.value,
+        status: filterStatus.value || undefined, // undefined to exclude if empty
+      }
+      const response = await courseService.getLearners(courseId, params)
+      learners.value = response.data || []
+      total.value = response.meta?.total || 0
     } catch (e) {
       console.error('Failed to load learners', e)
     } finally {
@@ -35,62 +62,79 @@
     }
   }
 
+  // Debounce search
+  let searchTimeout
+  watch(searchQuery, () => {
+    clearTimeout(searchTimeout)
+    searchTimeout = setTimeout(() => {
+      page.value = 1
+      loadLearners()
+    }, 500)
+  })
+
+  watch(filterStatus, () => {
+    page.value = 1
+    loadLearners()
+  })
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages.value) {
+      page.value = newPage
+      loadLearners()
+    }
+  }
+
   onMounted(() => {
     loadLearners()
   })
 
-  // Filtering
   const clearFilters = () => {
     searchQuery.value = ''
     filterStatus.value = ''
   }
 
-  const filteredLearners = computed(() => {
-    return learners.value.filter((learner) => {
-      const matchesSearch =
-        learner.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-        learner.email.toLowerCase().includes(searchQuery.value.toLowerCase())
-
-      const matchesStatus = filterStatus.value ? learner.status === filterStatus.value : true
-
-      // Strictly filter only learners just in case
-      const isLearner = learner.role === 'Learner'
-
-      return matchesSearch && matchesStatus && isLearner
-    })
-  })
-
-  const totalCount = computed(() => learners.value.length)
-
   // Actions
-  const openModal = (type, user) => {
+  const openModal = (type, user = null) => {
     modalState.value = {
       isOpen: true,
       type,
       targetUser: user,
       isLoading: false,
+      reason: '',
+      selectedUserToAdd: null,
     }
   }
 
   const closeModal = () => {
     modalState.value.isOpen = false
     modalState.value.targetUser = null
+    modalState.value.reason = ''
+    modalState.value.selectedUserToAdd = null
+  }
+
+  const handleUserSelectForInvite = (user) => {
+    modalState.value.selectedUserToAdd = user
   }
 
   const handleConfirm = async () => {
-    if (!modalState.value.targetUser) return
-
     modalState.value.isLoading = true
-    const { type, targetUser } = modalState.value
+    const { type, targetUser, reason, selectedUserToAdd } = modalState.value
 
     try {
       if (type === 'ban') {
-        await mockCourseService.banLearner(courseId, targetUser.id)
+        if (!targetUser) return
+        await courseService.banMember(courseId, targetUser.user.id, reason)
       } else if (type === 'unban') {
-        await mockCourseService.unbanLearner(courseId, targetUser.id)
+        if (!targetUser) return
+        await courseService.unbanMember(courseId, targetUser.user.id)
       } else if (type === 'remove') {
-        await mockCourseService.removeLearner(courseId, targetUser.id)
+        if (!targetUser) return
+        await courseService.removeMembers(courseId, [targetUser.user.id])
+      } else if (type === 'invite') {
+        if (!selectedUserToAdd) return
+        await courseService.addMembers(courseId, [selectedUserToAdd.id])
       }
+
       await loadLearners()
       closeModal()
     } catch (e) {
@@ -108,6 +152,42 @@
       day: 'numeric',
     })
   }
+
+  const getModalTitle = computed(() => {
+    switch (modalState.value.type) {
+      case 'ban':
+        return 'Ban Participant'
+      case 'unban':
+        return 'Unban Participant'
+      case 'remove':
+        return 'Remove Participant'
+      case 'invite':
+        return 'Invite Learner'
+      default:
+        return ''
+    }
+  })
+
+  const getConfirmText = computed(() => {
+    switch (modalState.value.type) {
+      case 'ban':
+        return 'Ban'
+      case 'unban':
+        return 'Unban'
+      case 'remove':
+        return 'Remove'
+      case 'invite':
+        return 'Invite'
+      default:
+        return 'Confirm'
+    }
+  })
+
+  const getModalType = computed(() => {
+    if (modalState.value.type === 'invite') return 'primary'
+    if (modalState.value.type === 'unban') return 'primary'
+    return 'danger'
+  })
 </script>
 
 <template>
@@ -119,11 +199,12 @@
         <div class="flex items-center gap-2 mt-1">
           <p class="text-sm text-gray-500">Manage course learners and their access</p>
           <span class="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full"
-            >{{ totalCount }} total</span
+            >{{ total }} total</span
           >
         </div>
       </div>
       <button
+        @click="openModal('invite')"
         class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
       >
         <UserPlus class="-ml-1 mr-2 h-4 w-4" aria-hidden="true" />
@@ -150,8 +231,8 @@
           class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md border text-gray-600"
         >
           <option value="">All Status</option>
-          <option value="Active">Active</option>
-          <option value="Banned">Banned</option>
+          <option value="active">Active</option>
+          <option value="banned">Banned</option>
         </select>
       </div>
     </div>
@@ -159,13 +240,48 @@
     <!-- List -->
     <div v-if="loading" class="text-center py-12 text-gray-500">Loading participants...</div>
 
+    <!-- Empty State -->
     <div
-      v-else-if="filteredLearners.length > 0"
-      class="border rounded-lg overflow-hidden border-gray-200 bg-white shadow-sm"
+      v-else-if="learners.length === 0"
+      class="text-center py-12 bg-white rounded-lg border border-dashed border-gray-300"
     >
+      <template v-if="searchQuery || filterStatus">
+        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-gray-100">
+          <Search class="h-6 w-6 text-gray-400" />
+        </div>
+        <h3 class="mt-2 text-sm font-medium text-gray-900">No matching learners</h3>
+        <p class="mt-1 text-sm text-gray-500">Try adjusting your search or filters.</p>
+        <div class="mt-6">
+          <button
+            @click="clearFilters"
+            type="button"
+            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-indigo-600 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            Clear filters
+          </button>
+        </div>
+      </template>
+      <template v-else>
+        <User class="mx-auto h-12 w-12 text-gray-400" />
+        <h3 class="mt-2 text-sm font-medium text-gray-900">No learners yet</h3>
+        <p class="mt-1 text-sm text-gray-500">Get started by inviting learners to your course.</p>
+        <div class="mt-6">
+          <button
+            @click="openModal('invite')"
+            type="button"
+            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            <UserPlus class="-ml-1 mr-2 h-4 w-4" aria-hidden="true" />
+            Invite Learner
+          </button>
+        </div>
+      </template>
+    </div>
+
+    <div v-else class="border rounded-lg border-gray-200 bg-white shadow-sm flex flex-col">
       <ul role="list" class="divide-y divide-gray-200">
         <li
-          v-for="person in filteredLearners"
+          v-for="person in learners"
           :key="person.id"
           class="p-4 hover:bg-gray-50 transition-colors flex items-center justify-between gap-4"
         >
@@ -173,17 +289,19 @@
           <div class="flex items-center min-w-0 flex-1">
             <img
               class="h-10 w-10 rounded-full object-cover border border-gray-200"
-              :src="person.avatar"
+              :src="person.user.avatar || 'https://ui-avatars.com/api/?name=' + person.user.name"
               alt=""
             />
             <div class="ml-4 min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <h3 class="text-sm font-semibold text-gray-900 truncate">{{ person.name }}</h3>
+                <h3 class="text-sm font-semibold text-gray-900 truncate">{{ person.user.name }}</h3>
               </div>
               <div class="flex items-center gap-3 text-sm text-gray-500 mt-0.5">
-                <span class="truncate">{{ person.email }}</span>
+                <span class="truncate">{{ person.user.email }}</span>
                 <span class="w-1 h-1 bg-gray-300 rounded-full"></span>
-                <span class="text-xs">Joined {{ formatDate(person.joinedAt) }}</span>
+                <span class="text-xs"
+                  >Joined {{ formatDate(person.joined_at || person.joinedAt) }}</span
+                >
               </div>
             </div>
           </div>
@@ -193,18 +311,15 @@
             <!-- Status Dot -->
             <div class="flex items-center gap-1.5">
               <span
-                :class="[
-                  person.status === 'Active' ? 'bg-green-400' : 'bg-red-400',
-                  'h-2 w-2 rounded-full',
-                ]"
+                :class="[person.is_banned ? 'bg-red-400' : 'bg-green-400', 'h-2 w-2 rounded-full']"
                 aria-hidden="true"
               ></span>
               <span
                 :class="[
-                  person.status === 'Active' ? 'text-gray-700' : 'text-red-600 font-medium',
-                  'text-sm',
+                  person.is_banned ? 'text-red-600 font-medium' : 'text-gray-700',
+                  'text-sm capitalize',
                 ]"
-                >{{ person.status }}</span
+                >{{ person.is_banned ? 'Banned' : 'Active' }}</span
               >
             </div>
 
@@ -228,10 +343,10 @@
                 leave-to-class="transform opacity-0 scale-95"
               >
                 <MenuItems
-                  class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-10 divide-y divide-gray-100"
+                  class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50 divide-y divide-gray-100"
                 >
                   <div class="py-1">
-                    <template v-if="person.status === 'Active'">
+                    <template v-if="!person.is_banned">
                       <MenuItem v-slot="{ active }">
                         <button
                           @click="openModal('ban', person)"
@@ -275,76 +390,96 @@
               </transition>
             </Menu>
             <div v-else class="w-7 h-7"></div>
-            <!-- Spacer for alignment if owner -->
           </div>
         </li>
       </ul>
-    </div>
 
-    <!-- Empty State -->
-    <div v-else class="text-center py-12 bg-white rounded-lg border border-dashed border-gray-300">
-      <template v-if="searchQuery || filterStatus">
-        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-gray-100">
-          <Search class="h-6 w-6 text-gray-400" />
+      <!-- Pagination Controls -->
+      <div
+        v-if="totalPages > 1"
+        class="p-4 border-t border-gray-200 flex items-center justify-between bg-gray-50"
+      >
+        <div class="text-sm text-gray-500">
+          Showing {{ (page - 1) * limit + 1 }} to {{ Math.min(page * limit, total) }} of
+          {{ total }} results
         </div>
-        <h3 class="mt-2 text-sm font-medium text-gray-900">No matching learners</h3>
-        <p class="mt-1 text-sm text-gray-500">Try adjusting your search or filters.</p>
-        <div class="mt-6">
+        <div class="flex gap-2">
           <button
-            @click="clearFilters"
-            type="button"
-            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-indigo-600 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            @click="handlePageChange(page - 1)"
+            :disabled="page === 1"
+            class="p-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Clear filters
+            <ChevronLeft class="w-4 h-4" />
+          </button>
+          <span
+            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md"
+          >
+            {{ page }}
+          </span>
+          <button
+            @click="handlePageChange(page + 1)"
+            :disabled="page === totalPages"
+            class="p-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronRight class="w-4 h-4" />
           </button>
         </div>
-      </template>
-      <template v-else>
-        <User class="mx-auto h-12 w-12 text-gray-400" />
-        <h3 class="mt-2 text-sm font-medium text-gray-900">No learners yet</h3>
-        <p class="mt-1 text-sm text-gray-500">Get started by inviting learners to your course.</p>
-        <div class="mt-6">
-          <button
-            type="button"
-            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-          >
-            <UserPlus class="-ml-1 mr-2 h-4 w-4" aria-hidden="true" />
-            Invite Learner
-          </button>
-        </div>
-      </template>
+      </div>
     </div>
 
     <!-- Modals -->
     <BaseModal
       :isOpen="modalState.isOpen"
-      :type="modalState.type === 'unban' ? 'primary' : 'danger'"
-      :title="
-        modalState.type === 'ban'
-          ? 'Ban Participant'
-          : modalState.type === 'unban'
-            ? 'Unban Participant'
-            : 'Remove Participant'
-      "
-      :confirmText="
-        modalState.type === 'ban' ? 'Ban' : modalState.type === 'unban' ? 'Unban' : 'Remove'
-      "
+      :type="getModalType"
+      :title="getModalTitle"
+      :confirmText="getConfirmText"
       :isLoading="modalState.isLoading"
+      :disabled="modalState.type === 'invite' && !modalState.selectedUserToAdd"
       @close="closeModal"
       @confirm="handleConfirm"
     >
       <div class="space-y-3">
+        <div v-if="modalState.type === 'invite'">
+          <p class="text-sm text-gray-500 mb-2">Search for a user to invite to this course.</p>
+          <UserSearchInput @select="handleUserSelectForInvite" />
+          <div
+            v-if="modalState.selectedUserToAdd"
+            class="mt-3 flex items-center gap-3 bg-indigo-50 px-3 py-2 rounded-md border border-indigo-100"
+          >
+            <img
+              :src="
+                modalState.selectedUserToAdd.avatar ||
+                'https://ui-avatars.com/api/?name=' + modalState.selectedUserToAdd.name
+              "
+              class="w-8 h-8 rounded-full"
+            />
+            <div>
+              <p class="text-sm font-medium text-indigo-900">
+                {{ modalState.selectedUserToAdd.name }}
+              </p>
+              <p class="text-xs text-indigo-700">{{ modalState.selectedUserToAdd.email }}</p>
+            </div>
+            <button
+              @click="modalState.selectedUserToAdd = null"
+              class="ml-auto text-xs text-indigo-600 hover:text-indigo-800"
+            >
+              Change
+            </button>
+          </div>
+        </div>
+
         <div v-if="modalState.type === 'ban'">
           <p class="text-sm text-gray-500">
             Banned participants will no longer be able to access this course or its content.
           </p>
-          <div class="flex items-center gap-2 mt-4">
-            <input
-              type="checkbox"
-              id="notify"
-              class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            <label for="notify" class="text-sm text-gray-700">Notify participant by email</label>
+          <div class="mt-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Reason</label>
+            <textarea
+              v-model="modalState.reason"
+              rows="3"
+              class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+              placeholder="Why is this user being banned?"
+            ></textarea>
           </div>
         </div>
 
@@ -356,8 +491,9 @@
 
         <div v-if="modalState.type === 'remove'">
           <p class="text-sm text-gray-500">
-            This will permanently remove <strong>{{ modalState.targetUser?.name }}</strong> from the
-            course. They can rejoin only by invitation.
+            This will permanently remove
+            <strong>{{ modalState.targetUser?.user?.name }}</strong> from the course. They can
+            rejoin only by invitation.
           </p>
         </div>
       </div>

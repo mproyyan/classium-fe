@@ -218,4 +218,56 @@ export const courseService = {
       throw error
     }
   },
+  async getLearners(courseId, params = {}) {
+    try {
+      const response = await api.get(`/courses/${courseId}/learners`, { params })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch learners for course ${courseId}:`, error)
+      throw error
+    }
+  },
+
+  async addMembers(courseId, userIds) {
+    try {
+      const response = await api.post(`/courses/${courseId}/members`, { user_ids: userIds })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to add members to course ${courseId}:`, error)
+      throw error
+    }
+  },
+
+  async removeMembers(courseId, userIds) {
+    try {
+      // Axios DELETE with body requires 'data' property
+      const response = await api.delete(`/courses/${courseId}/members`, {
+        data: { user_ids: userIds },
+      })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to remove members from course ${courseId}:`, error)
+      throw error
+    }
+  },
+
+  async banMember(courseId, userId, reason) {
+    try {
+      const response = await api.patch(`/courses/${courseId}/members/${userId}/ban`, { reason })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to ban member ${userId} in course ${courseId}:`, error)
+      throw error
+    }
+  },
+
+  async unbanMember(courseId, userId) {
+    try {
+      const response = await api.patch(`/courses/${courseId}/members/${userId}/unban`)
+      return response.data
+    } catch (error) {
+      console.error(`Failed to unban member ${userId} in course ${courseId}:`, error)
+      throw error
+    }
+  },
 }
