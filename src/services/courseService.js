@@ -196,4 +196,26 @@ export const courseService = {
       throw error
     }
   },
+
+  async getContributors(courseId, params = {}) {
+    try {
+      const response = await api.get(`/courses/${courseId}/contributors`, { params })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to fetch contributors for course ${courseId}:`, error)
+      throw error
+    }
+  },
+
+  async addContributor(courseId, userId, roleIds) {
+    try {
+      const response = await api.put(`/courses/${courseId}/staff/${userId}/roles`, {
+        role_ids: roleIds,
+      })
+      return response.data
+    } catch (error) {
+      console.error(`Failed to add contributor ${userId} to course ${courseId}:`, error)
+      throw error
+    }
+  },
 }

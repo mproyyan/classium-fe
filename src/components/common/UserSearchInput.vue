@@ -1,6 +1,6 @@
 <script setup>
   import { ref } from 'vue'
-  import { mockCourseService } from '../../services/mockCourseService'
+  import { userService } from '../../services/userService'
   import { Search } from 'lucide-vue-next'
 
   const emit = defineEmits(['select'])
@@ -21,7 +21,11 @@
 
     loading.value = true
     debounceTimeout = setTimeout(async () => {
-      results.value = await mockCourseService.searchUsers(query.value)
+      try {
+        results.value = await userService.searchUsers(query.value)
+      } catch (e) {
+        results.value = []
+      }
       showDropdown.value = true
       loading.value = false
     }, 300)
