@@ -1,4 +1,4 @@
-delete:
+patch:
   tags: [Membership]
   summary: Unban participant
   parameters:

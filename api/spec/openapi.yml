@@ -52,10 +52,12 @@ paths:
     $ref: './paths/members.yml'
   /courses/{courseId}/staff/{userId}/roles:
     $ref: './paths/staff-roles.yml'
-  /courses/{courseId}/participants/{userId}/ban:
+  /courses/{courseId}/members/{userId}/ban:
     $ref: './paths/participants-ban.yml'
-  /courses/{courseId}/participants/{userId}/unban:
+  /courses/{courseId}/members/{userId}/unban:
     $ref: './paths/participants-unban.yml'
+  /courses/{courseId}/staff/{userId}:
+    $ref: './paths/staff-remove.yml'
 
   # Discussions
   /chapters/{chapterId}/discussions:

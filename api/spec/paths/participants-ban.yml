@@ -1,4 +1,4 @@
-post:
+patch:
   tags: [Membership]
   summary: Ban participant
   parameters:
