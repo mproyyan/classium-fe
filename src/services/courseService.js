@@ -218,7 +218,7 @@ export const courseService = {
       throw error
     }
   },
-  
+
   async removeContributor(courseId, userId) {
     try {
       await api.delete(`/courses/${courseId}/staff/${userId}`)

@@ -1,11 +1,14 @@
 <template>
-  <div v-if="course" class="min-h-screen bg-gray-50 pb-12">
+  <div v-if="loading" class="min-h-screen flex items-center justify-center">
+    <p class="text-gray-500">Loading course...</p>
+  </div>
+  <div v-else-if="course" class="min-h-screen bg-gray-50 pb-12">
     <!-- A. Course Header -->
     <div class="bg-white border-b border-gray-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="lg:flex lg:items-center lg:justify-between">
           <div class="flex-1 min-w-0">
-            <!-- Breadcrumb (Optional but good) -->
+            <!-- Breadcrumb -->
             <nav class="flex mb-4" aria-label="Breadcrumb">
               <ol class="flex items-center space-x-4">
                 <li>
@@ -49,9 +52,16 @@
 
             <div class="mt-6 flex flex-col sm:flex-row sm:flex-wrap sm:space-x-6">
               <div class="mt-2 flex items-center text-sm text-gray-500">
-                <img class="h-6 w-6 rounded-full mr-2" :src="course.owner.avatar" alt="" />
-                <span class="font-medium text-gray-900 mr-1">{{ course.owner.name }}</span>
-                <span>({{ course.owner.role }})</span>
+                <img
+                  class="h-6 w-6 rounded-full mr-2"
+                  :src="
+                    course.owner?.avatar ||
+                    'https://ui-avatars.com/api/?name=' + (course.owner?.name || 'Unknown')
+                  "
+                  alt=""
+                />
+                <span class="font-medium text-gray-900 mr-1">{{ course.owner?.name }}</span>
+                <span>(Owner)</span>
               </div>
               <div class="mt-2 flex items-center text-sm text-gray-500">
                 <svg
@@ -67,7 +77,7 @@
                     d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
                   />
                 </svg>
-                {{ course.stats.modules }} Modules
+                {{ course.modules_count }} Modules
               </div>
               <div class="mt-2 flex items-center text-sm text-gray-500">
                 <svg
@@ -83,7 +93,7 @@
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                   />
                 </svg>
-                {{ course.stats.chapters }} Chapters
+                {{ course.chapters_count }} Chapters
               </div>
               <div class="mt-2 flex items-center text-sm text-gray-500">
                 <svg
@@ -99,7 +109,7 @@
                     d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
                   />
                 </svg>
-                {{ course.stats.contributors }} Contributors
+                {{ course.learners_count }} Learners
               </div>
             </div>
           </div>
@@ -113,13 +123,25 @@
                 Back to Courses
               </button>
             </span>
-            <span class="sm:ml-3">
+            <span class="sm:ml-3" v-if="course.role === 'guest'">
               <button
                 type="button"
                 @click="handleJoin"
                 class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               >
-                {{ isJoined ? 'Continue Learning' : 'Join Course' }}
+                Join Course
+              </button>
+            </span>
+            <span class="sm:ml-3" v-else>
+              <button
+                type="button"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-indigo-700 bg-indigo-100 cursor-default"
+              >
+                {{
+                  course.role
+                    ? course.role.charAt(0).toUpperCase() + course.role.slice(1)
+                    : 'Joined'
+                }}
               </button>
             </span>
           </div>
@@ -134,15 +156,17 @@
           <!-- B. About This Course -->
           <section>
             <h2 class="text-2xl font-bold text-gray-900 mb-4">About this course</h2>
-            <div class="prose prose-blue text-gray-500" v-html="course.longDescription"></div>
+            <div class="prose prose-blue text-gray-500">
+              {{ course.description }}
+            </div>
           </section>
 
           <!-- C. Course Structure (Modules Preview) -->
           <section>
             <h2 class="text-2xl font-bold text-gray-900 mb-4">Course Modules</h2>
-            <div class="space-y-4">
+            <div class="space-y-4" v-if="modules.length > 0">
               <div
-                v-for="module in course.modules"
+                v-for="module in modules"
                 :key="module.id"
                 class="bg-white overflow-hidden shadow rounded-lg border border-gray-100 hover:shadow-md transition-shadow"
               >
@@ -155,11 +179,12 @@
                       <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ module.description }}</p>
                       <div class="mt-2 flex items-center text-xs text-gray-400">
                         <span class="bg-gray-100 text-gray-600 py-0.5 px-2 rounded-full"
-                          >{{ module.chaptersCount }} Chapters</span
+                          >{{ module.chapters?.length || 0 }} Chapters</span
                         >
                       </div>
                     </div>
-                    <div class="ml-4 flex-shrink-0">
+                    <!-- Only show view module if user is not guest -->
+                    <div class="ml-4 flex-shrink-0" v-if="course.role !== 'guest'">
                       <router-link
                         :to="`/modules/${module.id}`"
                         class="font-medium text-indigo-600 hover:text-indigo-500"
@@ -171,11 +196,12 @@
                 </div>
               </div>
             </div>
+            <div v-else class="text-gray-500 italic">No modules available yet.</div>
           </section>
 
           <!-- E. Locked State Hint -->
           <div
-            v-if="!isJoined"
+            v-if="course.role === 'guest'"
             class="rounded-md bg-gray-50 p-4 border border-gray-200 text-center"
           >
             <div class="flex justify-center">
@@ -204,65 +230,105 @@
           <!-- D. Contributors -->
           <div class="bg-white shadow rounded-lg p-6">
             <h3 class="text-lg font-medium text-gray-900 mb-4">Contributors</h3>
-            <ul class="space-y-4">
+            <ul class="space-y-4" v-if="contributors.length > 0">
               <li
-                v-for="contributor in course.contributors"
-                :key="contributor.name"
+                v-for="contributor in contributors"
+                :key="contributor.user.id"
                 class="flex items-center space-x-3"
               >
-                <img class="h-10 w-10 rounded-full" :src="contributor.avatar" alt="" />
+                <img
+                  class="h-10 w-10 rounded-full"
+                  :src="
+                    contributor.user.avatar ||
+                    'https://ui-avatars.com/api/?name=' + contributor.user.name
+                  "
+                  alt=""
+                />
                 <div>
-                  <p class="text-sm font-medium text-gray-900">{{ contributor.name }}</p>
-                  <p class="text-xs text-gray-500">{{ contributor.role }}</p>
+                  <p class="text-sm font-medium text-gray-900">{{ contributor.user.name }}</p>
+                  <p class="text-xs text-gray-500">
+                    {{ contributor.roles.map((r) => r.name).join(', ') }}
+                  </p>
                 </div>
               </li>
             </ul>
+            <div v-else class="text-sm text-gray-500">No contributors found so far.</div>
+
+            <div
+              v-if="remainingContributors > 0"
+              class="mt-4 text-sm text-gray-500 text-center bg-gray-50 py-2 rounded-md"
+            >
+              + {{ remainingContributors }} more
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
   <div v-else class="min-h-screen flex items-center justify-center">
-    <p class="text-gray-500">Loading course...</p>
-    <!-- Or Course Not Found state -->
+    <p class="text-gray-500">Course not found.</p>
   </div>
 </template>
 
 <script setup>
   import { ref, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { getCourseById } from '../mocks/courseDetailData'
+  import { courseService } from '../services/courseService'
 
   const route = useRoute()
   const router = useRouter()
+
   const course = ref(null)
-  const isJoined = ref(false) // Mock state
+  const modules = ref([])
+  const contributors = ref([])
+  const loading = ref(true)
+  const remainingContributors = ref(0)
+
+  const fetchCourseData = async () => {
+    loading.value = true
+    try {
+      const courseId = route.params.id
+
+      // 1. Fetch Course Detail
+      course.value = await courseService.getCourseById(courseId)
+
+      // 2. Fetch Modules
+      modules.value = await courseService.getModules(courseId)
+
+      // 3. Fetch Contributors
+      // Fetch 11 to check if there are more than 10
+      const contributorsResponse = await courseService.getContributors(courseId, { limit: 11 })
+
+      const allContributors = contributorsResponse.data || []
+
+      if (allContributors.length > 10) {
+        contributors.value = allContributors.slice(0, 10)
+
+        if (contributorsResponse.meta && contributorsResponse.meta.total) {
+          remainingContributors.value = contributorsResponse.meta.total - 10
+        } else {
+          remainingContributors.value = allContributors.length - 10
+        }
+      } else {
+        contributors.value = allContributors
+        remainingContributors.value = 0
+      }
+    } catch (error) {
+      console.error('Error fetching course data:', error)
+    } finally {
+      loading.value = false
+    }
+  }
 
   onMounted(() => {
-    const courseId = route.params.id
-    // Use mock data
-    // For demo purposes, we'll try to get the specific course, or fallback to the first one if using UUID placeholder
-    const foundCourse =
-      getCourseById(courseId) || getCourseById('f47ac10b-58cc-4372-a567-0e02b2c3d479')
-
-    if (foundCourse) {
-      course.value = foundCourse
-      // Mock joined state based on user role or random
-      isJoined.value = course.value.role !== 'None'
-    }
+    fetchCourseData()
   })
 
   const handleJoin = () => {
-    if (isJoined.value) {
-      // Navigate to first module or last accessed
-      if (course.value.modules.length > 0) {
-        router.push(`/modules/${course.value.modules[0].id}`)
-      }
-    } else {
-      // Mock Join action
-      isJoined.value = true
-      // Ideally show a toast or notification
-      console.log('Joined course!')
-    }
+    // Placeholder for join action
+    console.log('Join clicked')
+    // For now just alert or log, as requested by prompt "tombol join muncul kalau..."
+    // It doesn't explicitly say to implement the join action, but I'll leave a placeholder.
+    // If I were to implement it, I'd need a joinCourse method in service.
   }
 </script>
