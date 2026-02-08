@@ -103,12 +103,14 @@
   }
 
   const removeContributor = async (id) => {
-    if (
-      confirm(
-        'Are you sure you want to remove this contributor? This functionality is not yet implemented on the backend.',
-      )
-    ) {
-      // Placeholder
+    if (confirm('Are you sure you want to remove this contributor?')) {
+      try {
+        await courseService.removeContributor(courseId, id)
+        loadData()
+      } catch (e) {
+        console.error('Failed to remove contributor:', e)
+        alert('Failed to remove contributor. Please try again.')
+      }
     }
   }
 </script>
@@ -256,7 +258,7 @@
                 <Pencil class="w-4 h-4" />
               </button>
               <button
-                @click="removeContributor(contributor.id)"
+                @click="removeContributor(contributor.user.id)"
                 class="text-gray-400 hover:text-red-600 p-2 rounded-full hover:bg-red-50 transition-colors"
                 title="Remove"
               >

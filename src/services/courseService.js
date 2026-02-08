@@ -218,6 +218,16 @@ export const courseService = {
       throw error
     }
   },
+  
+  async removeContributor(courseId, userId) {
+    try {
+      await api.delete(`/courses/${courseId}/staff/${userId}`)
+      return true
+    } catch (error) {
+      console.error(`Failed to remove contributor ${userId} from course ${courseId}:`, error)
+      throw error
+    }
+  },
   async getLearners(courseId, params = {}) {
     try {
       const response = await api.get(`/courses/${courseId}/learners`, { params })
