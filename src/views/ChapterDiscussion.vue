@@ -25,7 +25,8 @@
   const authStore = useAuthStore()
   const discussions = ref([])
   const isLoading = ref(true)
-  const newMessage = ref('')
+  const newTitle = ref('')
+  const newDescription = ref('')
   const replyContent = ref({}) // Map of messageId -> reply text
   const showReplyInput = ref({}) // Map of messageId -> boolean
 
@@ -41,6 +42,7 @@
   const loadDiscussions = async () => {
     isLoading.value = true
     discussions.value = await mockDiscussionService.getChapterDiscussions(props.chapterId)
+    console.log(discussions.value)
     isLoading.value = false
   }
 
@@ -56,14 +58,15 @@
   )
 
   const postMessage = async () => {
-    if (!newMessage.value.trim()) return
+    if (!newTitle.value.trim()) return
 
     const messageData = {
       userId: currentUser.value.id,
       userName: currentUser.value.name,
       userAvatar: currentUser.value.avatar,
       userRole: currentUser.value.role,
-      content: newMessage.value,
+      title: newTitle.value,
+      content: newDescription.value,
     }
 
     await mockDiscussionService.createDiscussion(
@@ -71,7 +74,8 @@
       { moduleId: props.moduleId, courseId: props.courseId },
       messageData,
     )
-    newMessage.value = ''
+    newTitle.value = ''
+    newDescription.value = ''
     loadDiscussions()
   }
 
@@ -82,8 +86,8 @@
     }
   }
 
-  const sendReply = async (discussionId, messageId) => {
-    const content = replyContent.value[messageId]
+  const sendReply = async (discussionId) => {
+    const content = replyContent.value[discussionId]
     if (!content?.trim()) return
 
     const replyData = {
@@ -94,12 +98,11 @@
       content: content,
     }
 
-    await mockDiscussionService.replyToMessage(discussionId, messageId, replyData)
+    await mockDiscussionService.replyToDiscussion(discussionId, replyData)
 
     // Cleanup
-    replyContent.value[messageId] = ''
-    showReplyInput.value[messageId] = false
-    showReplyInput.value[messageId] = false
+    replyContent.value[discussionId] = ''
+    showReplyInput.value[discussionId] = false
     loadDiscussions()
   }
 
@@ -130,10 +133,12 @@
   const saveEdit = async (discussionId, messageId) => {
     if (!editContent.value.trim()) return
 
-    // Check if it's discussion root or message
-    // In mock service we have updateDiscussion and updateMessage.
-    // Simplifying logic: try updateMessage first as it handles both in our mock if we pass discussionId
-    await mockDiscussionService.updateMessage(discussionId, messageId, editContent.value)
+    // If messageId is provided, update message. Else update discussion description.
+    if (messageId) {
+      await mockDiscussionService.updateMessage(discussionId, messageId, editContent.value)
+    } else {
+      await mockDiscussionService.updateDiscussion(discussionId, editContent.value)
+    }
     editingId.value = null
     editContent.value = ''
     loadDiscussions()
@@ -238,20 +243,26 @@
           alt="Avatar"
           class="h-10 w-10 rounded-full border border-gray-300"
         />
-        <div class="flex-1">
-          <textarea
-            v-model="newMessage"
-            rows="3"
+        <div class="flex-1 space-y-3">
+          <input
+            v-model="newTitle"
+            type="text"
             placeholder="Ask a question or share your thoughts about this chapter..."
+            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-3 border"
+          />
+          <textarea
+            v-model="newDescription"
+            rows="3"
+            placeholder="Any detail would help (optional)"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-3 border"
           ></textarea>
           <div class="mt-3 flex justify-end">
             <button
               @click="postMessage"
-              :disabled="!newMessage.trim()"
+              :disabled="!newTitle.trim()"
               :class="[
                 'inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500',
-                newMessage.trim()
+                newTitle.trim()
                   ? 'bg-indigo-600 hover:bg-indigo-700'
                   : 'bg-gray-400 cursor-not-allowed',
               ]"
@@ -273,26 +284,27 @@
         class="border-b border-gray-100 pb-6 last:border-0"
       >
         <!-- Thread Starter (First Message) -->
-        <div v-if="discussion.messages.length > 0">
+        <!-- Thread Starter (Description) -->
+        <div>
           <div class="flex gap-4">
             <img
-              :src="discussion.messages[0].userAvatar"
+              :src="discussion.creator.avatar"
               class="h-10 w-10 rounded-full border border-gray-200"
-              :alt="discussion.messages[0].userName"
+              :alt="discussion.creator.name"
             />
             <div class="flex-1">
               <!-- Meta -->
               <div class="flex items-center gap-2 mb-1">
                 <span class="text-sm font-semibold text-gray-900">{{
-                  discussion.messages[0].userName
+                  discussion.creator.name
                 }}</span>
                 <span
-                  v-if="discussion.messages[0].userRole !== 'Learner'"
+                  v-if="discussion.creator.role !== 'Learner'"
                   class="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                  >{{ discussion.messages[0].userRole }}</span
+                  >{{ discussion.creator.role }}</span
                 >
                 <span class="text-xs text-gray-500">{{
-                  formatDate(discussion.messages[0].created_at)
+                  formatDate(discussion.created_at)
                 }}</span>
                 <span
                   v-if="discussion.pinned"
@@ -323,7 +335,7 @@
                   v-if="discussion.creator_id === currentUser.id || currentUser.role === 'Owner'"
                 >
                   <button
-                    @click.stop="toggleMenu(discussion.messages[0].id)"
+                    @click.stop="toggleMenu(discussion.id)"
                     class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"
                   >
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -334,12 +346,12 @@
                   </button>
                   <!-- Dropdown -->
                   <div
-                    v-if="activeMenu === discussion.messages[0].id"
+                    v-if="activeMenu === discussion.id"
                     class="absolute right-0 mt-1 w-40 bg-white rounded-md shadow-lg py-1 z-10 border border-gray-200"
                     v-click-outside="() => (activeMenu = null)"
                   >
                     <button
-                      @click="startEdit(discussion.messages[0].id, discussion.messages[0].content)"
+                      @click="startEdit(discussion.id, discussion.description)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
                       Update
@@ -368,7 +380,8 @@
               </div>
 
               <!-- Content -->
-              <div v-if="editingId === discussion.messages[0].id">
+              <h3 class="font-semibold text-gray-900 mb-1">{{ discussion.title }}</h3>
+              <div v-if="editingId === discussion.id">
                 <textarea
                   v-model="editContent"
                   rows="3"
@@ -379,7 +392,7 @@
                     Cancel
                   </button>
                   <button
-                    @click="saveEdit(discussion.id, discussion.messages[0].id)"
+                    @click="saveEdit(discussion.id)"
                     class="px-3 py-1 bg-indigo-600 text-white rounded text-xs"
                   >
                     Save
@@ -387,14 +400,14 @@
                 </div>
               </div>
               <div v-else class="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap">
-                {{ discussion.messages[0].content }}
+                {{ discussion.description }}
               </div>
 
               <!-- Actions -->
               <div class="mt-2 flex items-center gap-4">
                 <button
                   v-if="discussion.status !== 'Closed'"
-                  @click="toggleReply(discussion.messages[0].id)"
+                  @click="toggleReply(discussion.id)"
                   class="text-xs font-medium text-gray-500 hover:text-indigo-600 flex items-center gap-1"
                 >
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -410,23 +423,23 @@
               </div>
 
               <!-- Reply Input -->
-              <div v-if="showReplyInput[discussion.messages[0].id]" class="mt-4 flex gap-3">
+              <div v-if="showReplyInput[discussion.id]" class="mt-4 flex gap-3">
                 <div class="flex-1">
                   <textarea
-                    v-model="replyContent[discussion.messages[0].id]"
+                    v-model="replyContent[discussion.id]"
                     rows="2"
                     class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 text-xs border"
                     placeholder="Write a reply..."
                   ></textarea>
                   <div class="mt-2 flex justify-end gap-2">
                     <button
-                      @click="toggleReply(discussion.messages[0].id)"
+                      @click="toggleReply(discussion.id)"
                       class="px-2 py-1 text-xs text-gray-500 hover:text-gray-700"
                     >
                       Cancel
                     </button>
                     <button
-                      @click="sendReply(discussion.id, discussion.messages[0].id)"
+                      @click="sendReply(discussion.id)"
                       class="px-3 py-1 bg-indigo-600 text-white rounded text-xs font-medium hover:bg-indigo-700"
                     >
                       Reply
@@ -437,36 +450,36 @@
 
               <!-- Replies -->
               <div
-                v-if="discussion.messages[0].replies && discussion.messages[0].replies.length > 0"
+                v-if="discussion.messages && discussion.messages.length > 0"
                 class="mt-4 space-y-4 border-l-2 border-gray-100 pl-4"
               >
                 <div
-                  v-for="reply in discussion.messages[0].replies"
-                  :key="reply.id"
+                  v-for="message in discussion.messages"
+                  :key="message.id"
                   class="flex gap-3"
                 >
                   <img
-                    :src="reply.userAvatar"
+                    :src="message.userAvatar"
                     class="h-8 w-8 rounded-full border border-gray-200"
-                    :alt="reply.userName"
+                    :alt="message.userName"
                   />
                   <div class="flex-1 bg-gray-50 rounded-lg p-3 group relative">
                     <div class="flex items-center gap-2 mb-1">
-                      <span class="text-sm font-semibold text-gray-900">{{ reply.userName }}</span>
+                      <span class="text-sm font-semibold text-gray-900">{{ message.userName }}</span>
                       <span
-                        v-if="reply.userRole !== 'Learner'"
+                        v-if="message.userRole !== 'Learner'"
                         class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800"
-                        >{{ reply.userRole }}</span
+                        >{{ message.userRole }}</span
                       >
-                      <span class="text-xs text-gray-500">{{ formatDate(reply.created_at) }}</span>
+                      <span class="text-xs text-gray-500">{{ formatDate(message.created_at) }}</span>
 
                       <!-- Three-dot Menu for Reply -->
                       <div
                         class="relative ml-auto"
-                        v-if="reply.user_id === currentUser.id || currentUser.role === 'Owner'"
+                        v-if="message.user_id === currentUser.id || currentUser.role === 'Owner'"
                       >
                         <button
-                          @click.stop="toggleMenu(reply.id)"
+                          @click.stop="toggleMenu(message.id)"
                           class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"
                         >
                           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -477,24 +490,24 @@
                         </button>
                         <!-- Dropdown -->
                         <div
-                          v-if="activeMenu === reply.id"
+                          v-if="activeMenu === message.id"
                           class="absolute right-0 mt-1 w-32 bg-white rounded-md shadow-lg py-1 z-10 border border-gray-200"
                           v-click-outside="() => (activeMenu = null)"
                         >
                           <button
-                            @click="startEdit(reply.id, reply.content)"
+                            @click="startEdit(message.id, message.content)"
                             class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                           >
                             Update
                           </button>
                           <button
-                            @click="toggleMessagePin(discussion.id, reply)"
+                            @click="toggleMessagePin(discussion.id, message)"
                             class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                           >
-                            {{ reply.pinned ? 'Unpin' : 'Pin' }}
+                            {{ message.pinned ? 'Unpin' : 'Pin' }}
                           </button>
                           <button
-                            @click="deleteMessage(discussion.id, reply.id)"
+                            @click="deleteMessage(discussion.id, message.id)"
                             class="block w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50"
                           >
                             Delete
@@ -504,7 +517,7 @@
                     </div>
 
                     <!-- Content or Edit Mode -->
-                    <div v-if="editingId === reply.id">
+                    <div v-if="editingId === message.id">
                       <textarea
                         v-model="editContent"
                         rows="2"
@@ -518,14 +531,14 @@
                           Cancel
                         </button>
                         <button
-                          @click="saveEdit(discussion.id, reply.id)"
+                          @click="saveEdit(discussion.id, message.id)"
                           class="px-2 py-1 bg-indigo-600 text-white rounded text-xs"
                         >
                           Save
                         </button>
                       </div>
                     </div>
-                    <div v-else class="text-gray-700 text-sm">{{ reply.content }}</div>
+                    <div v-else class="text-gray-700 text-sm">{{ message.content }}</div>
                   </div>
                 </div>
               </div>

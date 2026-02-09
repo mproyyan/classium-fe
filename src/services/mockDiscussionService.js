@@ -44,50 +44,39 @@ const discussions = [
   // Discussion 1: Active, multiple replies, verified solution
   {
     id: 'd1',
-    chapter_id: 'c1', // Chapter: What is Vue?
-    moduleId: 'm1', // Frontend helper
-    courseId: '1', // Frontend helper
+    chapter_id: 'c1',
+    moduleId: 'm1',
+    courseId: '1',
     creator_id: 'u2',
     title: 'How does Vue compare to React performance-wise?',
-    status: 'Open', // Open, Closed
+    description:
+      'I noticed Vue uses templates while React uses JSX. I read somewhere that React "Fiber" makes it faster. Is this true for small apps?',
+    status: 'Open',
     pinned: false,
-    created_at: new Date(Date.now() - 172800000).toISOString(), // 2 days ago
+    created_at: new Date(Date.now() - 172800000).toISOString(),
     updated_at: new Date(Date.now() - 86400000).toISOString(),
-    participants: ['u2', 'u1', 'u3'], // Derived for UI
+    participants: ['u2', 'u1', 'u3'],
     messages: [
       {
-        id: 'msg1',
+        id: 'msg2',
         discussion_id: 'd1',
-        user_id: 'u2',
-        userName: 'Sarah Connor', // Hydrated
-        userAvatar: 'https://placehold.co/100?text=SC', // Hydrated
-        userRole: 'Learner', // Hydrated
+        user_id: 'u1',
+        userName: 'Alexander G.',
+        userAvatar: 'https://placehold.co/100?text=AG',
+        userRole: 'Owner',
         content:
-          'I noticed Vue uses templates while React uses JSX. I read somewhere that React "Fiber" makes it faster. Is this true for small apps?',
-        created_at: new Date(Date.now() - 172800000).toISOString(),
-        replies: [
-          {
-            id: 'msg2',
-            discussion_id: 'd1',
-            user_id: 'u1', // Instructor/Owner
-            userName: 'Alexander G.',
-            userAvatar: 'https://placehold.co/100?text=AG',
-            userRole: 'Owner',
-            content:
-              "Great question, Sarah! \n\nBoth are compiled to optimized JavaScript eventually. Vue's template compiler can sometimes perform static analysis optimizations (hoisting static nodes) that are harder in JSX. \n\nFor small apps, the difference is negligible. Focus on developer experience!",
-            created_at: new Date(Date.now() - 160000000).toISOString(),
-          },
-          {
-            id: 'msg3',
-            discussion_id: 'd1',
-            user_id: 'u3',
-            userName: 'John Doe',
-            userAvatar: 'https://placehold.co/100?text=JD',
-            userRole: 'Learner',
-            content: 'I found Vue easier to start with because of the HTML-like templates.',
-            created_at: new Date(Date.now() - 86400000).toISOString(),
-          },
-        ],
+          "Great question, Sarah! \n\nBoth are compiled to optimized JavaScript eventually. Vue's template compiler can sometimes perform static analysis optimizations (hoisting static nodes) that are harder in JSX. \n\nFor small apps, the difference is negligible. Focus on developer experience!",
+        created_at: new Date(Date.now() - 160000000).toISOString(),
+      },
+      {
+        id: 'msg3',
+        discussion_id: 'd1',
+        user_id: 'u3',
+        userName: 'John Doe',
+        userAvatar: 'https://placehold.co/100?text=JD',
+        userRole: 'Learner',
+        content: 'I found Vue easier to start with because of the HTML-like templates.',
+        created_at: new Date(Date.now() - 86400000).toISOString(),
       },
     ],
   },
@@ -98,27 +87,16 @@ const discussions = [
     chapter_id: 'c1',
     moduleId: 'm1',
     courseId: '1',
-    creator_id: 'u1', // Owner created
+    creator_id: 'u1',
     title: '📢 Welcome to the course! Please read strictly.',
+    description:
+      'Welcome everyone! \n\nPlease keep discussions respectful. Code snippets should be formatted. If you have a specific bug, please provide a reproduction link.',
     status: 'Open',
     pinned: true,
-    created_at: new Date(Date.now() - 604800000).toISOString(), // 1 week ago
+    created_at: new Date(Date.now() - 604800000).toISOString(),
     updated_at: new Date(Date.now() - 604800000).toISOString(),
     participants: ['u1'],
-    messages: [
-      {
-        id: 'msg4',
-        discussion_id: 'd2',
-        user_id: 'u1',
-        userName: 'Alexander G.',
-        userAvatar: 'https://placehold.co/100?text=AG',
-        userRole: 'Owner',
-        content:
-          'Welcome everyone! \n\nPlease keep discussions respectful. Code snippets should be formatted. If you have a specific bug, please provide a reproduction link.',
-        created_at: new Date(Date.now() - 604800000).toISOString(),
-        replies: [],
-      },
-    ],
+    messages: [],
   },
 
   // Discussion 3: Unanswered
@@ -129,35 +107,25 @@ const discussions = [
     courseId: '1',
     creator_id: 'u3',
     title: 'Setup error "command not found: vue"',
+    description:
+      'I followed the installation guide but when I type `vue create`, it says command not found. I am on Windows.',
     status: 'Open',
     pinned: false,
-    created_at: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago
+    created_at: new Date(Date.now() - 3600000).toISOString(),
     updated_at: new Date(Date.now() - 3600000).toISOString(),
     participants: ['u3'],
-    messages: [
-      {
-        id: 'msg5',
-        discussion_id: 'd3',
-        user_id: 'u3',
-        userName: 'John Doe',
-        userAvatar: 'https://placehold.co/100?text=JD',
-        userRole: 'Learner',
-        content:
-          'I followed the installation guide but when I type `vue create`, it says command not found. I am on Windows.',
-        created_at: new Date(Date.now() - 3600000).toISOString(),
-        replies: [],
-      },
-    ],
+    messages: [],
   },
 
   // Discussion 4: Closed
   {
     id: 'd4',
-    chapter_id: 'c2', // Chapter: Setup Environment
+    chapter_id: 'c2',
     moduleId: 'm1',
     courseId: '1',
     creator_id: 'u2',
     title: 'Is this course free?',
+    description: 'Can I share this account with my friend?',
     status: 'Closed',
     pinned: false,
     created_at: new Date(Date.now() - 1000000000).toISOString(),
@@ -165,26 +133,14 @@ const discussions = [
     participants: ['u2', 'u1'],
     messages: [
       {
-        id: 'msg6',
+        id: 'msg7',
         discussion_id: 'd4',
-        user_id: 'u2',
-        userName: 'Sarah Connor',
-        userAvatar: 'https://placehold.co/100?text=SC',
-        userRole: 'Learner',
-        content: 'Can I share this account with my friend?',
-        created_at: new Date(Date.now() - 1000000000).toISOString(),
-        replies: [
-          {
-            id: 'msg7',
-            discussion_id: 'd4',
-            user_id: 'u1',
-            userName: 'Alexander G.',
-            userAvatar: 'https://placehold.co/100?text=AG',
-            userRole: 'Owner',
-            content: 'Account sharing is against the TOS. This thread is now closed.',
-            created_at: new Date(Date.now() - 990000000).toISOString(),
-          },
-        ],
+        user_id: 'u1',
+        userName: 'Alexander G.',
+        userAvatar: 'https://placehold.co/100?text=AG',
+        userRole: 'Owner',
+        content: 'Account sharing is against the TOS. This thread is now closed.',
+        created_at: new Date(Date.now() - 990000000).toISOString(),
       },
     ],
   },
@@ -219,6 +175,19 @@ export const mockDiscussionService = {
           }
         }
 
+        // Hydrate creator info
+        chapterDiscussions = chapterDiscussions.map((d) => {
+          const creator = users[d.creator_id] || {
+            name: 'Unknown',
+            avatar: 'https://placehold.co/100?text=?',
+            role: 'Learner',
+          }
+          return {
+            ...d,
+            creator: creator,
+          }
+        })
+
         // Sort by pinned then updated_at desc
         const sorted = chapterDiscussions.sort((a, b) => {
           if (a.pinned && !b.pinned) return -1
@@ -242,25 +211,15 @@ export const mockDiscussionService = {
           courseId: moduleData.courseId,
           creator_id: messageData.userId,
           title:
+            messageData.title ||
             messageData.content.substring(0, 50) + (messageData.content.length > 50 ? '...' : ''),
+          description: messageData.content,
           status: 'Open',
           pinned: false,
           created_at: now,
           updated_at: now,
           participants: [messageData.userId],
-          messages: [
-            {
-              id: 'msg' + Date.now(),
-              discussion_id: 'd' + Date.now(), // Will be same as parent obviously
-              user_id: messageData.userId,
-              userName: messageData.userName,
-              userAvatar: messageData.userAvatar,
-              userRole: messageData.userRole,
-              content: messageData.content,
-              created_at: now,
-              replies: [],
-            },
-          ],
+          messages: [],
         }
         // Ensure immediate reactivity? No, pushing to state
         state.discussions.unshift(newDiscussion) // Add to top for mock
@@ -269,36 +228,32 @@ export const mockDiscussionService = {
     })
   },
 
-  replyToMessage(discussionId, messageId, replyData) {
+  replyToDiscussion(discussionId, replyData) {
     return new Promise((resolve) => {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          const message = discussion.messages.find((m) => m.id === messageId)
-          if (message) {
-            const now = new Date().toISOString()
-            const newReply = {
-              id: 'rep' + Date.now(),
-              discussion_id: discussionId,
-              user_id: replyData.userId,
-              userName: replyData.userName,
-              userAvatar: replyData.userAvatar,
-              userRole: replyData.userRole,
-              content: replyData.content,
-              created_at: now,
-            }
-            if (!message.replies) message.replies = []
-            message.replies.push(newReply)
-
-            // Update discussion meta
-            discussion.updated_at = now
-            discussion.status = 'Open' // Re-open if it was unanswered?
-            if (!discussion.participants.includes(replyData.userId)) {
-              discussion.participants.push(replyData.userId) // In real DB this is a query
-            }
-
-            resolve(newReply)
+          const now = new Date().toISOString()
+          const newReply = {
+            id: 'msg' + Date.now(),
+            discussion_id: discussionId,
+            user_id: replyData.userId,
+            userName: replyData.userName,
+            userAvatar: replyData.userAvatar,
+            userRole: replyData.userRole,
+            content: replyData.content,
+            created_at: now,
           }
+          discussion.messages.push(newReply)
+
+          // Update discussion meta
+          discussion.updated_at = now
+          discussion.status = 'Open' // Re-open if it was unanswered?
+          if (!discussion.participants.includes(replyData.userId)) {
+            discussion.participants.push(replyData.userId) // In real DB this is a query
+          }
+
+          resolve(newReply)
         }
         resolve(null)
       }, 400)
@@ -336,6 +291,7 @@ export const mockDiscussionService = {
           results = results.filter(
             (d) =>
               d.title.toLowerCase().includes(q) ||
+              d.description?.toLowerCase().includes(q) ||
               d.messages.some((m) => m.content.toLowerCase().includes(q)),
           )
         }
@@ -399,17 +355,10 @@ export const mockDiscussionService = {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          // Check root
-          if (discussion.messages[0].id === messageId) {
-            discussion.messages[0].pinned = !discussion.messages[0].pinned
-            resolve(discussion.messages[0].pinned)
-          } else {
-            // Check replies
-            const reply = discussion.messages[0].replies.find((r) => r.id === messageId)
-            if (reply) {
-              reply.pinned = !reply.pinned
-              resolve(reply.pinned)
-            }
+          const message = discussion.messages.find((m) => m.id === messageId)
+          if (message) {
+            message.pinned = !message.pinned
+            resolve(message.pinned)
           }
           resolve(false)
         }
@@ -435,11 +384,10 @@ export const mockDiscussionService = {
     return new Promise((resolve) => {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
-        if (discussion && discussion.messages.length > 0) {
-          // Assuming editing discussion means editing the root message content
-          // OR title. For this mock, let's assume root message content update updates title too if needed contextually,
-          // but simplest is just update root message.
-          discussion.messages[0].content = content
+        if (discussion) {
+          // Assuming editing discussion means editing the description/title
+          // Current UI: editContent is passed. We'll assume it updates description.
+          discussion.description = content
           discussion.updated_at = new Date().toISOString()
           resolve(true)
         } else {
@@ -454,21 +402,12 @@ export const mockDiscussionService = {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          // Check if root message
-          if (discussion.messages[0].id === messageId) {
-            // Delete whole discussion if root
-            const index = state.discussions.findIndex((d) => d.id === discussionId)
-            state.discussions.splice(index, 1)
-            resolve('DISCUSSION_DELETED')
+          const index = discussion.messages.findIndex((m) => m.id === messageId)
+          if (index !== -1) {
+            discussion.messages.splice(index, 1)
+            resolve(true)
           } else {
-            // Find in replies of root message (depth 1)
-            const replyIndex = discussion.messages[0].replies.findIndex((r) => r.id === messageId)
-            if (replyIndex !== -1) {
-              discussion.messages[0].replies.splice(replyIndex, 1)
-              resolve(true)
-            } else {
-              resolve(false)
-            }
+            resolve(false)
           }
         }
       }, 200)
@@ -480,18 +419,13 @@ export const mockDiscussionService = {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          if (discussion.messages[0].id === messageId) {
-            discussion.messages[0].content = content
+          const message = discussion.messages.find((m) => m.id === messageId)
+          if (message) {
+            message.content = content
             discussion.updated_at = new Date().toISOString()
             resolve(true)
           } else {
-            const reply = discussion.messages[0].replies.find((r) => r.id === messageId)
-            if (reply) {
-              reply.content = content
-              resolve(true)
-            } else {
-              resolve(false)
-            }
+            resolve(false)
           }
         }
       }, 200)
