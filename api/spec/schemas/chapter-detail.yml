@@ -17,6 +17,12 @@ properties:
     enum:
       - draft
       - published
+  previous_chapter_id:
+    type: string
+    format: uuid
+  next_chapter_id:
+    type: string
+    format: uuid
   creator:
     type: object
     properties:

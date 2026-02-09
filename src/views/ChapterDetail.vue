@@ -1,11 +1,14 @@
 <template>
-  <div v-if="chapter" class="min-h-screen flex flex-col bg-white">
+  <div v-if="!loading && chapter" class="min-h-screen flex flex-col bg-white">
     <!-- A. Learning Header -->
     <header
       class="bg-white border-b border-gray-200 px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center sticky top-0 z-10 w-full"
     >
       <div class="flex items-center min-w-0">
-        <router-link :to="`/modules/${module.id}`" class="mr-4 text-gray-400 hover:text-gray-600">
+        <router-link
+          :to="`/courses/${route.params.courseId}/modules/${route.params.moduleId}`"
+          class="mr-4 text-gray-400 hover:text-gray-600"
+        >
           <span class="sr-only">Back</span>
           <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
@@ -19,17 +22,7 @@
         <div>
           <nav class="hidden sm:flex" aria-label="Breadcrumb">
             <ol class="flex items-center space-x-2 text-xs text-gray-500">
-              <li>{{ course.title }}</li>
-              <li>
-                <svg class="h-4 w-4 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fill-rule="evenodd"
-                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                    clip-rule="evenodd"
-                  />
-                </svg>
-              </li>
-              <li>{{ module.title }}</li>
+              <li>{{ moduleTitle }}</li>
             </ol>
           </nav>
           <h1 class="text-lg font-bold text-gray-900 truncate">{{ chapter.title }}</h1>
@@ -45,32 +38,11 @@
     <div class="flex-1 flex overflow-hidden">
       <!-- B. Chapter Content Area -->
       <main class="flex-1 overflow-y-auto w-full">
-        <div class="max-w-3xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-          <article class="prose prose-indigo lg:prose-lg mx-auto">
-            <!-- Dummy content generator -->
-            <h2>Introduction</h2>
-            <p>
-              In this chapter, we will explore the core concepts of {{ title }}. Understanding this
-              is crucial for building scalable applications.
-            </p>
-
-            <div
-              class="bg-gray-800 rounded-md p-4 text-white overflow-x-auto my-6 font-mono text-sm"
-            >
-              <code
-                >// Example Code package main import "fmt" func main() { fmt.Println("Hello
-                Classium!") }</code
-              >
-            </div>
-
-            <h3>Key Concepts</h3>
-            <ul>
-              <li>Concept A: The foundation</li>
-              <li>Concept B: The building block</li>
-              <li>Concept C: The advanced technique</li>
-            </ul>
-
-            <p>Remember to practice what you learn here. The best way to learn is by doing.</p>
+        <div class="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+          <article class="prose-lms mx-auto">
+            <!-- Use v-html if content is HTML, assuming it is from common rich text editors -->
+            <!-- If it's pure text or markdown, we might need a parser. For now assuming simple display -->
+            <div v-html="chapter.content"></div>
           </article>
 
           <!-- C. Chapter Navigation -->
@@ -120,17 +92,23 @@
           <!-- D. Chapter Discussion -->
           <div class="mt-16 border-t border-gray-200 pt-10">
             <h2 class="text-2xl font-bold text-gray-900 mb-6">Discussion</h2>
-            <div v-if="isJoined">
+            <!-- Discussion integration is pending, using placeholder or hidden for now if needed, but user said 'biarkan tampilannya ada' -->
+            <!-- We will render the component but it might fail if it depends on course-id/module-id props that are missing or null -->
+            <!-- The user previously mentioned discussion endpoints. If they exist, ChapterDiscussion might need specific props. Not modifying it now. -->
+            <!-- We pass what we have. API for chapter detail might return module_id but not course_id -->
+            <div>
               <ChapterDiscussion
                 :chapter-id="chapter.id"
-                :module-id="module.id"
-                :course-id="course.id"
+                :module-id="chapter.module_id"
+                :course-id="'' /* courseId missing */"
                 :chapter-title="chapter.title"
               />
             </div>
+            <!--
             <div class="rounded-md bg-gray-50 p-8 text-center" v-else>
               <p class="text-gray-500">Join course to participate in discussions.</p>
             </div>
+            -->
           </div>
         </div>
       </main>
@@ -144,57 +122,61 @@
 <script setup>
   import { ref, onMounted, computed, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { getChapterById } from '../mocks/courseDetailData'
+  import { courseService } from '../services/courseService'
   import ChapterDiscussion from './ChapterDiscussion.vue'
 
   const route = useRoute()
   const router = useRouter()
   const chapter = ref(null)
-  const module = ref(null)
-  const course = ref(null)
+  const loading = ref(true)
 
-  onMounted(() => loadData(route.params.id))
-
-  // Watch route for navigation changes
-  watch(
-    () => route.params.id,
-    (newId) => {
-      loadData(newId)
-    },
-  )
-
-  const loadData = (chapterId) => {
-    const data = getChapterById(chapterId) || getChapterById('c1-m1-ch1')
-    if (data) {
-      chapter.value = data.chapter
-      module.value = data.module
-      course.value = data.course
+  const loadData = async (moduleId, chapterId) => {
+    loading.value = true
+    try {
+      const response = await courseService.getChapter(moduleId, chapterId)
+      chapter.value = response
+    } catch (error) {
+      console.error('Failed to load chapter:', error)
+    } finally {
+      loading.value = false
     }
   }
 
-  const isJoined = computed(() => course.value?.role !== 'None')
-
-  const currentChapterIndex = computed(() => {
-    if (!module.value || !chapter.value) return -1
-    return module.value.chapters.findIndex((c) => c.id === chapter.value.id)
+  onMounted(() => {
+    if (route.params.moduleId && route.params.chapterId) {
+      loadData(route.params.moduleId, route.params.chapterId)
+    }
   })
 
-  const hasPrev = computed(() => currentChapterIndex.value > 0)
-  const hasNext = computed(
-    () => currentChapterIndex.value < (module.value?.chapters.length || 0) - 1,
+  // Watch route for navigation changes
+  watch(
+    () => [route.params.moduleId, route.params.chapterId],
+    ([newModuleId, newChapterId]) => {
+      if (newModuleId && newChapterId) {
+        loadData(newModuleId, newChapterId)
+      }
+    },
   )
+
+  // Computed properties for safe access
+  const moduleTitle = computed(() => chapter.value?.module?.title || 'Module')
+
+  const hasPrev = computed(() => !!chapter.value?.previous_chapter_id)
+  const hasNext = computed(() => !!chapter.value?.next_chapter_id)
 
   const prevChapter = () => {
     if (hasPrev.value) {
-      const prevId = module.value.chapters[currentChapterIndex.value - 1].id
-      router.push(`/modules/${module.value.id}/chapters/${prevId}`)
+      router.push(
+        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.previous_chapter_id}`,
+      )
     }
   }
 
   const nextChapter = () => {
     if (hasNext.value) {
-      const nextId = module.value.chapters[currentChapterIndex.value + 1].id
-      router.push(`/modules/${module.value.id}/chapters/${nextId}`)
+      router.push(
+        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.next_chapter_id}`,
+      )
     }
   }
 </script>

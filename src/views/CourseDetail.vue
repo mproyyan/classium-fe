@@ -156,7 +156,7 @@
           <!-- B. About This Course -->
           <section>
             <h2 class="text-2xl font-bold text-gray-900 mb-4">About this course</h2>
-            <div class="prose prose-blue text-gray-500">
+            <div class="text-gray-500">
               {{ course.description }}
             </div>
           </section>

@@ -122,7 +122,7 @@
             theme="snow"
             toolbar="full"
             placeholder="Start writing your chapter content here..."
-            class="flex-1 flex flex-col"
+            class="flex-1 flex flex-col prose-lms max-w-none"
           />
         </div>
       </div>
