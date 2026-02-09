@@ -39,13 +39,13 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/modules/:id',
+    path: '/courses/:courseId/modules/:moduleId',
     name: 'ModuleDetail',
     component: () => import('../views/ModuleDetail.vue'),
     meta: { requiresAuth: true },
   },
   {
-    path: '/modules/:id/chapters/:id',
+    path: '/courses/:courseId/modules/:moduleId/chapters/:chapterId',
     name: 'ChapterDetail',
     component: () => import('../views/ChapterDetail.vue'),
     meta: { requiresAuth: true },

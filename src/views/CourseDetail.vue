@@ -178,15 +178,21 @@
                       </h3>
                       <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ module.description }}</p>
                       <div class="mt-2 flex items-center text-xs text-gray-400">
-                        <span class="bg-gray-100 text-gray-600 py-0.5 px-2 rounded-full"
+                        <span class="bg-gray-100 text-gray-600 py-0.5 px-2 rounded-full mr-2"
                           >{{ module.chapters?.length || 0 }} Chapters</span
                         >
+                        <span
+                          v-if="module.status === 'draft'"
+                          class="bg-yellow-100 text-yellow-800 py-0.5 px-2 rounded-full"
+                        >
+                          Draft
+                        </span>
                       </div>
                     </div>
                     <!-- Only show view module if user is not guest -->
                     <div class="ml-4 flex-shrink-0" v-if="course.role !== 'guest'">
                       <router-link
-                        :to="`/modules/${module.id}`"
+                        :to="`/courses/${course.id}/modules/${module.id}`"
                         class="font-medium text-indigo-600 hover:text-indigo-500"
                       >
                         View Module <span aria-hidden="true">&rarr;</span>

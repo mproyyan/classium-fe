@@ -1,5 +1,8 @@
 <template>
-  <div v-if="module" class="min-h-screen bg-gray-50 pb-12">
+  <div v-if="loading" class="min-h-screen flex items-center justify-center">
+    <p class="text-gray-500">Loading module...</p>
+  </div>
+  <div v-else-if="module" class="min-h-screen bg-gray-50 pb-12">
     <!-- A. Module Header -->
     <div class="bg-indigo-600 pb-24">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -28,9 +31,9 @@
                   />
                 </svg>
                 <router-link
-                  :to="`/courses/${course.id}`"
+                  :to="`/courses/${course?.id}`"
                   class="ml-4 text-indigo-200 hover:text-white"
-                  >{{ course.title }}</router-link
+                  >{{ course?.title }}</router-link
                 >
               </div>
             </li>
@@ -86,12 +89,12 @@
       <!-- B. Chapter List -->
       <div class="bg-white rounded-lg shadow hidden sm:block">
         <!-- Desktop Table-ish view -->
-        <ul class="divide-y divide-gray-200">
-          <li v-for="chapter in module.chapters" :key="chapter.id">
+        <ul class="divide-y divide-gray-200" v-if="chapters && chapters.length > 0">
+          <li v-for="chapter in chapters" :key="chapter.id">
             <div
               :class="[
-                'block hover:bg-gray-50',
-                !isJoined && !chapter.isFree ? 'opacity-75 cursor-not-allowed' : '',
+                'block',
+                !isJoined ? 'bg-gray-50 opacity-75 cursor-not-allowed' : 'hover:bg-gray-50',
               ]"
             >
               <div class="px-4 py-4 sm:px-6 flex items-center justify-between">
@@ -99,13 +102,19 @@
                   <span
                     class="flex-shrink-0 bg-indigo-100 text-indigo-600 h-8 w-8 rounded-full flex items-center justify-center text-sm font-medium mr-4"
                   >
-                    {{ chapter.order }}
+                    {{ chapter.position || chapter.order || '#' }}
                   </span>
                   <div>
                     <p class="text-sm font-medium text-indigo-600 truncate flex items-center">
                       {{ chapter.title }}
+                      <span
+                        v-if="chapter.status === 'draft'"
+                        class="ml-2 bg-yellow-100 text-yellow-800 py-0.5 px-2 rounded-full text-xs"
+                      >
+                        Draft
+                      </span>
                       <svg
-                        v-if="!isJoined && !chapter.isFree"
+                        v-if="!isJoined"
                         class="ml-2 h-4 w-4 text-gray-400"
                         viewBox="0 0 20 20"
                         fill="currentColor"
@@ -117,16 +126,19 @@
                         />
                       </svg>
                     </p>
-                    <!-- Optional: Duration or meta -->
                   </div>
                 </div>
                 <div class="flex-shrink-0">
                   <button
-                    v-if="isJoined || chapter.isFree"
-                    @click="$router.push(`/modules/${module.id}/chapters/${chapter.id}`)"
+                    v-if="isJoined"
+                    @click="
+                      $router.push(
+                        `/courses/${course.id}/modules/${module.id}/chapters/${chapter.id}`,
+                      )
+                    "
                     class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-full shadow-sm text-indigo-700 bg-indigo-100 hover:bg-indigo-200"
                   >
-                    {{ isJoined ? 'Start Learning' : 'Preview' }}
+                    Start Learning
                   </button>
                   <span
                     v-else
@@ -139,40 +151,61 @@
             </div>
           </li>
         </ul>
+        <div v-else class="p-6 text-center text-gray-500 italic">
+          No chapters available in this module.
+        </div>
       </div>
-
-      <!-- Mobile Card view (Generic Fallback if needed, but the list above works well responsibly) -->
     </div>
   </div>
   <div v-else class="min-h-screen flex items-center justify-center">
-    <p class="text-gray-500">Loading module...</p>
+    <p class="text-gray-500">Module not found.</p>
   </div>
 </template>
 
 <script setup>
   import { ref, onMounted } from 'vue'
-  import { useRoute } from 'vue-router'
-  import { getModuleById } from '../mocks/courseDetailData'
+  import { useRoute, useRouter } from 'vue-router'
+  import { courseService } from '../services/courseService'
 
   const route = useRoute()
+  const router = useRouter()
 
   const module = ref(null)
+  const chapters = ref([])
   const course = ref(null)
-  const isJoined = ref(false) // Mock state
+  const isJoined = ref(false)
+  const loading = ref(true)
+
+  const fetchData = async () => {
+    loading.value = true
+    try {
+      const { courseId, moduleId } = route.params
+
+      // Fetch Module Detail
+      module.value = await courseService.getModule(courseId, moduleId)
+
+      // Fetch Chapters separately as requested
+      chapters.value = await courseService.getChapters(moduleId)
+
+      // Fetch Course Detail for Role check
+      course.value = await courseService.getCourseById(courseId)
+
+      if (course.value) {
+        isJoined.value = course.value.role !== 'guest'
+      }
+    } catch (error) {
+      console.error('Failed to fetch module details:', error)
+    } finally {
+      loading.value = false
+    }
+  }
 
   onMounted(() => {
-    const moduleId = route.params.id
-    const data = getModuleById(moduleId) || getModuleById('a1b2c3d4-e5f6-4789-8012-345678901234') // Fallback
-
-    if (data) {
-      module.value = data.module
-      course.value = data.course
-      isJoined.value = data.course.role !== 'None'
-    }
+    fetchData()
   })
 
+  // Placeholder action
   const handleJoin = () => {
-    isJoined.value = true // Mock action
-    // In real app, call API then refresh state
+    alert('Join functionality to be implemented')
   }
 </script>
