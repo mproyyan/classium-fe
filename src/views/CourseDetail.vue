@@ -179,7 +179,7 @@
                       <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ module.description }}</p>
                       <div class="mt-2 flex items-center text-xs text-gray-400">
                         <span class="bg-gray-100 text-gray-600 py-0.5 px-2 rounded-full mr-2"
-                          >{{ module.chapters?.length || 0 }} Chapters</span
+                          >{{ module.chapters_count || 0 }} Chapters</span
                         >
                         <span
                           v-if="module.status === 'draft'"
