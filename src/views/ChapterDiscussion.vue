@@ -36,7 +36,7 @@
     id: authStore.user?.id || 'u1',
     name: authStore.user?.name || 'Alexander G.',
     avatar: authStore.user?.avatar || 'https://placehold.co/100?text=AG',
-    role: authStore.user?.role || 'Owner', // Default to Owner for demo to show menus
+    // role removed from UI as per API spec alignment
   }))
 
   const loadDiscussions = async () => {
@@ -67,7 +67,6 @@
       userId: currentUser.value.id,
       userName: currentUser.value.name,
       userAvatar: currentUser.value.avatar,
-      userRole: currentUser.value.role,
       title: newTitle.value,
       content: newDescription.value,
     }
@@ -97,7 +96,6 @@
       userId: currentUser.value.id,
       userName: currentUser.value.name,
       userAvatar: currentUser.value.avatar,
-      userRole: currentUser.value.role,
       content: content,
     }
 
@@ -169,7 +167,7 @@
   }
 
   const togglePin = async (discussion) => {
-    await discussionService.togglePin(discussion.id, discussion.pinned)
+    await discussionService.togglePin(discussion.id, discussion.is_pinned) // Use is_pinned
     activeMenu.value = null
     loadDiscussions()
   }
@@ -198,7 +196,7 @@
   }
 
   const toggleMessagePin = async (discussionId, message) => {
-    await discussionService.toggleMessagePin(discussionId, message.id, message.pinned)
+    await discussionService.toggleMessagePin(discussionId, message.id, message.is_pinned) // Use is_pinned
     activeMenu.value = null
     loadDiscussions()
   }
@@ -308,16 +306,12 @@
                 <span class="text-sm font-semibold text-gray-900">{{
                   discussion.creator.name
                 }}</span>
-                <span
-                  v-if="discussion.creator.role !== 'Learner'"
-                  class="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                  >{{ discussion.creator.role }}</span
-                >
+                <!-- Role Removed -->
                 <span class="text-xs text-gray-500">{{
                   formatDate(discussion.created_at)
                 }}</span>
                 <span
-                  v-if="discussion.pinned"
+                  v-if="discussion.is_pinned"
                   class="ml-auto text-xs font-medium text-amber-600 flex items-center gap-1"
                 >
                   <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
@@ -342,7 +336,7 @@
                 <!-- Three-dot Menu for Discussion -->
                 <div
                   class="relative ml-auto"
-                  v-if="discussion.creator_id === currentUser.id || currentUser.role === 'Owner'"
+                  v-if="discussion.creator.id === currentUser.id"
                 >
                   <button
                     @click.stop="toggleMenu(discussion.id)"
@@ -370,7 +364,7 @@
                       @click="togglePin(discussion)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
-                      {{ discussion.pinned ? 'Unpin' : 'Pin' }}
+                      {{ discussion.is_pinned ? 'Unpin' : 'Pin' }}
                     </button>
                     <button
                       @click="toggleStatus(discussion)"
@@ -478,24 +472,20 @@
                   class="flex gap-3"
                 >
                   <img
-                    :src="message.userAvatar"
+                    :src="message.creator.avatar"
                     class="h-8 w-8 rounded-full border border-gray-200"
-                    :alt="message.userName"
+                    :alt="message.creator.name"
                   />
                   <div class="flex-1 bg-gray-50 rounded-lg p-3 group relative">
                     <div class="flex items-center gap-2 mb-1">
-                      <span class="text-sm font-semibold text-gray-900">{{ message.userName }}</span>
-                      <span
-                        v-if="message.userRole !== 'Learner'"
-                        class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800"
-                        >{{ message.userRole }}</span
-                      >
+                      <span class="text-sm font-semibold text-gray-900">{{ message.creator.name }}</span>
+                      <!-- Role Removed -->
                       <span class="text-xs text-gray-500">{{ formatDate(message.created_at) }}</span>
 
                       <!-- Three-dot Menu for Reply -->
                       <div
                         class="relative ml-auto"
-                        v-if="message.user_id === currentUser.id || currentUser.role === 'Owner'"
+                        v-if="message.creator.id === currentUser.id"
                       >
                         <button
                           @click.stop="toggleMenu(message.id)"
@@ -523,7 +513,7 @@
                             @click="toggleMessagePin(discussion.id, message)"
                             class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                           >
-                            {{ message.pinned ? 'Unpin' : 'Pin' }}
+                            {{ message.is_pinned ? 'Unpin' : 'Pin' }}
                           </button>
                           <button
                             @click="deleteMessage(discussion.id, message.id)"

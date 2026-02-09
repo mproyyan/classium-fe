@@ -3,19 +3,9 @@ import { reactive } from 'vue'
 // --- Types Reference (from DB Schema) ---
 // Table discussions {
 //   id uuid [pk]
-//   chapter_id uuid [not null, ref: > chapters.id]
-//   creator_id uuid [not null, ref: > users.id]
 //   title varchar
 //   status varchar // open, closed, archived, etc
-//   created_at timestamp
-//   updated_at timestamp
-// }
-
-// Table discussion_messages {
-//   id uuid [pk]
-//   discussion_id uuid [not null, ref: > discussions.id]
-//   user_id uuid [not null, ref: > users.id]
-//   content text
+//   is_pinned boolean
 //   created_at timestamp
 //   updated_at timestamp
 // }
@@ -23,25 +13,40 @@ import { reactive } from 'vue'
 // --- Initial Dummy Data ---
 
 // Users (Simulated)
+// API Spec: id, keycloak_id, email, name. + Avatar (user request)
 const users = {
-  u1: { id: 'u1', name: 'Alexander G.', avatar: 'https://placehold.co/100?text=AG', role: 'Owner' },
+  u1: {
+    id: 'u1',
+    keycloak_id: 'k1',
+    email: 'alex@example.com',
+    name: 'Alexander G.',
+    avatar: 'https://placehold.co/100?text=AG',
+  },
   u2: {
     id: 'u2',
+    keycloak_id: 'k2',
+    email: 'sarah@example.com',
     name: 'Sarah Connor',
     avatar: 'https://placehold.co/100?text=SC',
-    role: 'Learner',
   },
-  u3: { id: 'u3', name: 'John Doe', avatar: 'https://placehold.co/100?text=JD', role: 'Learner' },
+  u3: {
+    id: 'u3',
+    keycloak_id: 'k3',
+    email: 'john@example.com',
+    name: 'John Doe',
+    avatar: 'https://placehold.co/100?text=JD',
+  },
   u4: {
     id: 'u4',
+    keycloak_id: 'k4',
+    email: 'emily@example.com',
     name: 'Emily Blunt',
     avatar: 'https://placehold.co/100?text=EB',
-    role: 'Contributor',
   },
 }
 
 const discussions = [
-  // Discussion 1: Active, multiple replies, verified solution
+  // Discussion 1
   {
     id: 'd1',
     chapter_id: 'c1',
@@ -52,7 +57,7 @@ const discussions = [
     description:
       'I noticed Vue uses templates while React uses JSX. I read somewhere that React "Fiber" makes it faster. Is this true for small apps?',
     status: 'Open',
-    pinned: false,
+    is_pinned: false,
     created_at: new Date(Date.now() - 172800000).toISOString(),
     updated_at: new Date(Date.now() - 86400000).toISOString(),
     participants: ['u2', 'u1', 'u3'],
@@ -60,28 +65,24 @@ const discussions = [
       {
         id: 'msg2',
         discussion_id: 'd1',
-        user_id: 'u1',
-        userName: 'Alexander G.',
-        userAvatar: 'https://placehold.co/100?text=AG',
-        userRole: 'Owner',
+        creator_id: 'u1',
         content:
           "Great question, Sarah! \n\nBoth are compiled to optimized JavaScript eventually. Vue's template compiler can sometimes perform static analysis optimizations (hoisting static nodes) that are harder in JSX. \n\nFor small apps, the difference is negligible. Focus on developer experience!",
         created_at: new Date(Date.now() - 160000000).toISOString(),
+        is_pinned: false,
       },
       {
         id: 'msg3',
         discussion_id: 'd1',
-        user_id: 'u3',
-        userName: 'John Doe',
-        userAvatar: 'https://placehold.co/100?text=JD',
-        userRole: 'Learner',
+        creator_id: 'u3',
         content: 'I found Vue easier to start with because of the HTML-like templates.',
         created_at: new Date(Date.now() - 86400000).toISOString(),
+        is_pinned: false,
       },
     ],
   },
 
-  // Discussion 2: Pinned, Announcement style
+  // Discussion 2
   {
     id: 'd2',
     chapter_id: 'c1',
@@ -92,14 +93,14 @@ const discussions = [
     description:
       'Welcome everyone! \n\nPlease keep discussions respectful. Code snippets should be formatted. If you have a specific bug, please provide a reproduction link.',
     status: 'Open',
-    pinned: true,
+    is_pinned: true,
     created_at: new Date(Date.now() - 604800000).toISOString(),
     updated_at: new Date(Date.now() - 604800000).toISOString(),
     participants: ['u1'],
     messages: [],
   },
 
-  // Discussion 3: Unanswered
+  // Discussion 3
   {
     id: 'd3',
     chapter_id: 'c1',
@@ -110,14 +111,14 @@ const discussions = [
     description:
       'I followed the installation guide but when I type `vue create`, it says command not found. I am on Windows.',
     status: 'Open',
-    pinned: false,
+    is_pinned: false,
     created_at: new Date(Date.now() - 3600000).toISOString(),
     updated_at: new Date(Date.now() - 3600000).toISOString(),
     participants: ['u3'],
     messages: [],
   },
 
-  // Discussion 4: Closed
+  // Discussion 4
   {
     id: 'd4',
     chapter_id: 'c2',
@@ -127,7 +128,7 @@ const discussions = [
     title: 'Is this course free?',
     description: 'Can I share this account with my friend?',
     status: 'Closed',
-    pinned: false,
+    is_pinned: false,
     created_at: new Date(Date.now() - 1000000000).toISOString(),
     updated_at: new Date(Date.now() - 990000000).toISOString(),
     participants: ['u2', 'u1'],
@@ -135,12 +136,10 @@ const discussions = [
       {
         id: 'msg7',
         discussion_id: 'd4',
-        user_id: 'u1',
-        userName: 'Alexander G.',
-        userAvatar: 'https://placehold.co/100?text=AG',
-        userRole: 'Owner',
+        creator_id: 'u1',
         content: 'Account sharing is against the TOS. This thread is now closed.',
         created_at: new Date(Date.now() - 990000000).toISOString(),
+        is_pinned: false,
       },
     ],
   },
@@ -150,6 +149,53 @@ const state = reactive({
   discussions,
 })
 
+// Helper to format user
+const formatUser = (userId) => {
+  return (
+    users[userId] || {
+      id: userId,
+      name: 'Unknown User',
+      email: '',
+      keycloak_id: '',
+      avatar: 'https://placehold.co/100?text=?',
+    }
+  )
+}
+
+// Helper to format message
+const formatMessage = (msg) => {
+  return {
+    id: msg.id,
+    content: msg.content,
+    is_pinned: !!msg.is_pinned,
+    creator: formatUser(msg.creator_id),
+    created_at: msg.created_at,
+    updated_at: msg.updated_at || msg.created_at,
+  }
+}
+
+// Helper to format discussion
+const formatDiscussion = (d) => {
+  return {
+    id: d.id,
+    title: d.title,
+    status: d.status,
+    is_pinned: !!d.is_pinned,
+    description: d.description, // User requested to keep this
+    creator: formatUser(d.creator_id),
+    chapter: {
+      id: d.chapter_id,
+      title: 'Chapter Title', // Mock
+      position: 1,
+    },
+    messages: d.messages.map(formatMessage),
+    created_at: d.created_at,
+    updated_at: d.updated_at,
+    replies_count: d.messages.length,
+    participant_count: d.participants.length,
+  }
+}
+
 export const mockDiscussionService = {
   // --- Chapter Context ---
 
@@ -158,10 +204,7 @@ export const mockDiscussionService = {
       setTimeout(() => {
         let chapterDiscussions = state.discussions.filter((d) => d.chapter_id === chapterId)
 
-        // Fallback for visualization if empty
         if (chapterDiscussions.length === 0) {
-          // Return some dummy discussions mapped to this chapter
-          // We use discussion 'd1' as a template
           const template = state.discussions.find((d) => d.id === 'd1')
           if (template) {
             chapterDiscussions = [
@@ -169,38 +212,25 @@ export const mockDiscussionService = {
                 ...template,
                 id: 'd_fallback_' + Date.now(),
                 chapter_id: chapterId,
-                title: 'Example Discussion for this Chapter',
               },
             ]
           }
         }
 
-        // Hydrate creator info
-        chapterDiscussions = chapterDiscussions.map((d) => {
-          const creator = users[d.creator_id] || {
-            name: 'Unknown',
-            avatar: 'https://placehold.co/100?text=?',
-            role: 'Learner',
-          }
-          return {
-            ...d,
-            creator: creator,
-          }
-        })
-
-        // Sort by pinned then updated_at desc
+        // Sort by is_pinned then updated_at desc
         const sorted = chapterDiscussions.sort((a, b) => {
-          if (a.pinned && !b.pinned) return -1
-          if (!a.pinned && b.pinned) return 1
+          if (a.is_pinned && !b.is_pinned) return -1
+          if (!a.is_pinned && b.is_pinned) return 1
           return new Date(b.updated_at) - new Date(a.updated_at)
         })
-        resolve(JSON.parse(JSON.stringify(sorted)))
+
+        const formatted = sorted.map(formatDiscussion)
+        resolve(JSON.parse(JSON.stringify(formatted)))
       }, 300)
     })
   },
 
   createDiscussion(chapterId, moduleData, messageData) {
-    // moduleData: { moduleId, courseId }
     return new Promise((resolve) => {
       setTimeout(() => {
         const now = new Date().toISOString()
@@ -215,15 +245,14 @@ export const mockDiscussionService = {
             messageData.content.substring(0, 50) + (messageData.content.length > 50 ? '...' : ''),
           description: messageData.content,
           status: 'Open',
-          pinned: false,
+          is_pinned: false,
           created_at: now,
           updated_at: now,
           participants: [messageData.userId],
           messages: [],
         }
-        // Ensure immediate reactivity? No, pushing to state
-        state.discussions.unshift(newDiscussion) // Add to top for mock
-        resolve(newDiscussion)
+        state.discussions.unshift(newDiscussion)
+        resolve(formatDiscussion(newDiscussion))
       }, 400)
     })
   },
@@ -237,25 +266,23 @@ export const mockDiscussionService = {
           const newReply = {
             id: 'msg' + Date.now(),
             discussion_id: discussionId,
-            user_id: replyData.userId,
-            userName: replyData.userName,
-            userAvatar: replyData.userAvatar,
-            userRole: replyData.userRole,
+            creator_id: replyData.userId,
             content: replyData.content,
             created_at: now,
+            is_pinned: false,
           }
           discussion.messages.push(newReply)
 
-          // Update discussion meta
           discussion.updated_at = now
-          discussion.status = 'Open' // Re-open if it was unanswered?
+          discussion.status = 'Open'
           if (!discussion.participants.includes(replyData.userId)) {
-            discussion.participants.push(replyData.userId) // In real DB this is a query
+            discussion.participants.push(replyData.userId)
           }
 
-          resolve(newReply)
+          resolve(formatMessage(newReply))
+        } else {
+          resolve(null)
         }
-        resolve(null)
       }, 400)
     })
   },
@@ -267,8 +294,6 @@ export const mockDiscussionService = {
       setTimeout(() => {
         let results = state.discussions.filter((d) => d.courseId === courseId)
 
-        // Fallback: If no discussions found for this course, show the dummy discussions
-        // mapped to this courseId so they appear
         if (results.length === 0) {
           results = state.discussions.map((d) => ({
             ...d,
@@ -276,7 +301,6 @@ export const mockDiscussionService = {
           }))
         }
 
-        // Apply filters
         if (filters.moduleId) {
           results = results.filter((d) => d.moduleId === filters.moduleId)
         }
@@ -296,28 +320,14 @@ export const mockDiscussionService = {
           )
         }
 
-        // Sorting
         if (filters.sort === 'Newest') {
           results.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         } else {
-          // Default: Latest Update
           results.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
         }
 
-        // Hydrate creator info and ensure consistent structure
-        results = results.map((d) => {
-          const creator = users[d.creator_id] || {
-            name: 'Unknown',
-            avatar: 'https://placehold.co/100?text=?',
-            role: 'Learner',
-          }
-          return {
-            ...d,
-            creator: creator,
-          }
-        })
-
-        resolve(JSON.parse(JSON.stringify(results)))
+        const formatted = results.map(formatDiscussion)
+        resolve(JSON.parse(JSON.stringify(formatted)))
       }, 300)
     })
   },
@@ -327,8 +337,8 @@ export const mockDiscussionService = {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          discussion.pinned = !discussion.pinned
-          resolve(discussion.pinned)
+          discussion.is_pinned = !discussion.is_pinned
+          resolve(discussion.is_pinned)
         }
       }, 200)
     })
@@ -340,10 +350,7 @@ export const mockDiscussionService = {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
           discussion.status = discussion.status === 'Closed' ? 'Open' : 'Closed'
-
-          // Add Closed Badge behavior simulation (user requested logic in view, but service reflects state)
           discussion.updated_at = new Date().toISOString()
-
           resolve(discussion.status)
         }
       }, 200)
@@ -357,10 +364,11 @@ export const mockDiscussionService = {
         if (discussion) {
           const message = discussion.messages.find((m) => m.id === messageId)
           if (message) {
-            message.pinned = !message.pinned
-            resolve(message.pinned)
+            message.is_pinned = !message.is_pinned
+            resolve(message.is_pinned)
+          } else {
+            resolve(false)
           }
-          resolve(false)
         }
       }, 200)
     })
@@ -385,9 +393,8 @@ export const mockDiscussionService = {
       setTimeout(() => {
         const discussion = state.discussions.find((d) => d.id === discussionId)
         if (discussion) {
-          // Assuming editing discussion means editing the description/title
-          // Current UI: editContent is passed. We'll assume it updates description.
-          discussion.description = content
+          discussion.description = content.description || content // Simple check
+          if (content.title) discussion.title = content.title
           discussion.updated_at = new Date().toISOString()
           resolve(true)
         } else {
