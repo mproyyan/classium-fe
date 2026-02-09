@@ -1,6 +1,6 @@
 <script setup>
   import { ref, onMounted, computed, watch } from 'vue'
-  import { mockDiscussionService } from '../services/mockDiscussionService'
+  import { mockDiscussionService as discussionService } from '../services/mockDiscussionService'
   import { useAuthStore } from '../stores/auth'
 
   const props = defineProps({
@@ -41,8 +41,11 @@
 
   const loadDiscussions = async () => {
     isLoading.value = true
-    discussions.value = await mockDiscussionService.getChapterDiscussions(props.chapterId)
-    console.log(discussions.value)
+    try {
+      discussions.value = await discussionService.getChapterDiscussions(props.chapterId)
+    } catch (e) {
+      console.error(e)
+    }
     isLoading.value = false
   }
 
@@ -69,7 +72,7 @@
       content: newDescription.value,
     }
 
-    await mockDiscussionService.createDiscussion(
+    await discussionService.createDiscussion(
       props.chapterId,
       { moduleId: props.moduleId, courseId: props.courseId },
       messageData,
@@ -98,7 +101,7 @@
       content: content,
     }
 
-    await mockDiscussionService.replyToDiscussion(discussionId, replyData)
+    await discussionService.replyToDiscussion(discussionId, replyData)
 
     // Cleanup
     replyContent.value[discussionId] = ''
@@ -119,9 +122,12 @@
     }
   }
 
-  const startEdit = (id, content) => {
+  const editTitle = ref('')
+
+  const startEdit = (id, content, title = null) => {
     editingId.value = id
     editContent.value = content
+    editTitle.value = title || ''
     activeMenu.value = null
   }
 
@@ -131,41 +137,45 @@
   }
 
   const saveEdit = async (discussionId, messageId) => {
-    if (!editContent.value.trim()) return
+    if (!editContent.value.trim() && !editTitle.value.trim()) return
 
-    // If messageId is provided, update message. Else update discussion description.
+    // If messageId is provided, update message. Else update discussion description (& title).
     if (messageId) {
-      await mockDiscussionService.updateMessage(discussionId, messageId, editContent.value)
+      await discussionService.updateMessage(discussionId, messageId, editContent.value)
     } else {
-      await mockDiscussionService.updateDiscussion(discussionId, editContent.value)
+      await discussionService.updateDiscussion(discussionId, {
+        title: editTitle.value,
+        content: editContent.value,
+      })
     }
     editingId.value = null
     editContent.value = ''
+    editTitle.value = ''
     loadDiscussions()
   }
 
   const deleteMessage = async (discussionId, messageId) => {
     if (confirm('Are you sure you want to delete this message?')) {
-      await mockDiscussionService.deleteMessage(discussionId, messageId)
+      await discussionService.deleteMessage(discussionId, messageId)
       loadDiscussions()
     }
   }
 
   const deleteDiscussion = async (discussionId) => {
     if (confirm('Are you sure you want to delete this discussion thread? This cannot be undone.')) {
-      await mockDiscussionService.deleteDiscussion(discussionId)
+      await discussionService.deleteDiscussion(discussionId)
       loadDiscussions()
     }
   }
 
   const togglePin = async (discussion) => {
-    await mockDiscussionService.togglePin(discussion.id)
+    await discussionService.togglePin(discussion.id, discussion.pinned)
     activeMenu.value = null
     loadDiscussions()
   }
 
   const toggleStatus = async (discussion) => {
-    await mockDiscussionService.toggleStatus(discussion.id)
+    await discussionService.toggleStatus(discussion.id, discussion.status)
     activeMenu.value = null
     loadDiscussions()
   }
@@ -188,7 +198,7 @@
   }
 
   const toggleMessagePin = async (discussionId, message) => {
-    await mockDiscussionService.toggleMessagePin(discussionId, message.id)
+    await discussionService.toggleMessagePin(discussionId, message.id, message.pinned)
     activeMenu.value = null
     loadDiscussions()
   }
@@ -351,7 +361,7 @@
                     v-click-outside="() => (activeMenu = null)"
                   >
                     <button
-                      @click="startEdit(discussion.id, discussion.description)"
+                      @click="startEdit(discussion.id, discussion.description, discussion.title)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
                       Update
@@ -380,12 +390,18 @@
               </div>
 
               <!-- Content -->
-              <h3 class="font-semibold text-gray-900 mb-1">{{ discussion.title }}</h3>
               <div v-if="editingId === discussion.id">
+                <input
+                  v-model="editTitle"
+                  type="text"
+                  class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 mb-2 border font-semibold"
+                  placeholder="Discussion Title"
+                />
                 <textarea
                   v-model="editContent"
                   rows="3"
                   class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border"
+                  placeholder="Discussion Description"
                 ></textarea>
                 <div class="mt-2 flex justify-end gap-2">
                   <button @click="cancelEdit" class="text-xs text-gray-500 hover:text-gray-700">
@@ -399,8 +415,11 @@
                   </button>
                 </div>
               </div>
-              <div v-else class="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap">
-                {{ discussion.description }}
+              <div v-else>
+                <h3 class="font-semibold text-gray-900 mb-1">{{ discussion.title }}</h3>
+                <div class="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap">
+                  {{ discussion.description }}
+                </div>
               </div>
 
               <!-- Actions -->
