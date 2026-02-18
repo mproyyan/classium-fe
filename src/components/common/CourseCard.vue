@@ -93,7 +93,7 @@
               View Course
             </button>
             <button
-              v-if="course.role === 'guest'"
+              v-if="course.access_level === 'guest'"
               @click="$router.push(`/courses/${course.id}`)"
               class="flex-1 px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm"
             >

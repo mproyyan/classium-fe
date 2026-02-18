@@ -22,7 +22,8 @@
     loading.value = true
     debounceTimeout = setTimeout(async () => {
       try {
-        results.value = await userService.searchUsers(query.value)
+        const response = await userService.searchUsers(query.value)
+        results.value = response.data || []
       } catch (e) {
         results.value = []
       }

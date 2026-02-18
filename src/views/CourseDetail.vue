@@ -1,3 +1,68 @@
+<script setup>
+  import { ref, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { courseService } from '../services/courseService'
+
+  const route = useRoute()
+  const router = useRouter()
+
+  const course = ref(null)
+  const modules = ref([])
+  const contributors = ref([])
+  const loading = ref(true)
+  const remainingContributors = ref(0)
+
+  const fetchCourseData = async () => {
+    loading.value = true
+    try {
+      const courseId = route.params.id
+
+      // 1. Fetch Course Detail
+      const courseResponse = await courseService.getCourseById(courseId)
+      course.value = courseResponse.data
+
+      // 2. Fetch Modules
+      const modulesResponse = await courseService.getModules(courseId)
+      modules.value = modulesResponse.data
+
+      // 3. Fetch Contributors
+      // Fetch 11 to check if there are more than 10
+      const contributorsResponse = await courseService.getContributors(courseId, { limit: 11 })
+
+      const allContributors = contributorsResponse.data || []
+
+      if (allContributors.length > 10) {
+        contributors.value = allContributors.slice(0, 10)
+
+        if (contributorsResponse.meta && contributorsResponse.meta.total) {
+          remainingContributors.value = contributorsResponse.meta.total - 10
+        } else {
+          remainingContributors.value = allContributors.length - 10
+        }
+      } else {
+        contributors.value = allContributors
+        remainingContributors.value = 0
+      }
+    } catch (error) {
+      console.error('Error fetching course data:', error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  onMounted(() => {
+    fetchCourseData()
+  })
+
+  const handleJoin = () => {
+    // Placeholder for join action
+    console.log('Join clicked')
+    // For now just alert or log, as requested by prompt "tombol join muncul kalau..."
+    // It doesn't explicitly say to implement the join action, but I'll leave a placeholder.
+    // If I were to implement it, I'd need a joinCourse method in service.
+  }
+</script>
+
 <template>
   <div v-if="loading" class="min-h-screen flex items-center justify-center">
     <p class="text-gray-500">Loading course...</p>
@@ -138,8 +203,8 @@
                 class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-indigo-700 bg-indigo-100 cursor-default"
               >
                 {{
-                  course.role
-                    ? course.role.charAt(0).toUpperCase() + course.role.slice(1)
+                  course.access_level
+                    ? course.access_level.charAt(0).toUpperCase() + course.access_level.slice(1)
                     : 'Joined'
                 }}
               </button>
@@ -275,66 +340,3 @@
     <p class="text-gray-500">Course not found.</p>
   </div>
 </template>
-
-<script setup>
-  import { ref, onMounted } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { courseService } from '../services/courseService'
-
-  const route = useRoute()
-  const router = useRouter()
-
-  const course = ref(null)
-  const modules = ref([])
-  const contributors = ref([])
-  const loading = ref(true)
-  const remainingContributors = ref(0)
-
-  const fetchCourseData = async () => {
-    loading.value = true
-    try {
-      const courseId = route.params.id
-
-      // 1. Fetch Course Detail
-      course.value = await courseService.getCourseById(courseId)
-
-      // 2. Fetch Modules
-      modules.value = await courseService.getModules(courseId)
-
-      // 3. Fetch Contributors
-      // Fetch 11 to check if there are more than 10
-      const contributorsResponse = await courseService.getContributors(courseId, { limit: 11 })
-
-      const allContributors = contributorsResponse.data || []
-
-      if (allContributors.length > 10) {
-        contributors.value = allContributors.slice(0, 10)
-
-        if (contributorsResponse.meta && contributorsResponse.meta.total) {
-          remainingContributors.value = contributorsResponse.meta.total - 10
-        } else {
-          remainingContributors.value = allContributors.length - 10
-        }
-      } else {
-        contributors.value = allContributors
-        remainingContributors.value = 0
-      }
-    } catch (error) {
-      console.error('Error fetching course data:', error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  onMounted(() => {
-    fetchCourseData()
-  })
-
-  const handleJoin = () => {
-    // Placeholder for join action
-    console.log('Join clicked')
-    // For now just alert or log, as requested by prompt "tombol join muncul kalau..."
-    // It doesn't explicitly say to implement the join action, but I'll leave a placeholder.
-    // If I were to implement it, I'd need a joinCourse method in service.
-  }
-</script>

@@ -62,7 +62,7 @@
         limit: LIMIT,
       })
       coursesData.value[tab] = response.data || []
-      pagination.value[tab] = response.meta || {}
+      pagination.value[tab] = response.meta.pagination || {}
     } catch (e) {
       console.error(`Failed to fetch ${tab} courses`, e)
     } finally {

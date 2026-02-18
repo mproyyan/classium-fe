@@ -13,6 +13,8 @@ post:
           properties:
             title:
               type: string
+            description:
+              type: string
   responses:
     '201':
       description: Discussion created

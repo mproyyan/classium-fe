@@ -1,3 +1,65 @@
+<script setup>
+  import { ref, onMounted, computed, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { courseService } from '../services/courseService'
+  import ChapterDiscussion from './ChapterDiscussion.vue'
+
+  const route = useRoute()
+  const router = useRouter()
+  const chapter = ref(null)
+  const loading = ref(true)
+
+  const loadData = async (moduleId, chapterId) => {
+    loading.value = true
+    try {
+      const response = await courseService.getChapter(moduleId, chapterId)
+      chapter.value = response.data
+    } catch (error) {
+      console.error('Failed to load chapter:', error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  onMounted(() => {
+    if (route.params.moduleId && route.params.chapterId) {
+      loadData(route.params.moduleId, route.params.chapterId)
+    }
+  })
+
+  // Watch route for navigation changes
+  watch(
+    () => [route.params.moduleId, route.params.chapterId],
+    ([newModuleId, newChapterId]) => {
+      if (newModuleId && newChapterId) {
+        loadData(newModuleId, newChapterId)
+      }
+    },
+  )
+
+  // Computed properties for safe access
+  const moduleTitle = computed(() => chapter.value?.module?.title || 'Module')
+
+  const hasPrev = computed(() => !!chapter.value?.previous_chapter_id)
+  const hasNext = computed(() => !!chapter.value?.next_chapter_id)
+
+  const prevChapter = () => {
+    if (hasPrev.value) {
+      router.push(
+        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.previous_chapter_id}`,
+      )
+    }
+  }
+
+  const nextChapter = () => {
+    if (hasNext.value) {
+      router.push(
+        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.next_chapter_id}`,
+      )
+    }
+  }
+</script>
+
 <template>
   <div v-if="!loading && chapter" class="min-h-screen flex flex-col bg-white">
     <!-- A. Learning Header -->
@@ -118,65 +180,3 @@
     <p class="text-gray-500">Loading chapter...</p>
   </div>
 </template>
-
-<script setup>
-  import { ref, onMounted, computed, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { courseService } from '../services/courseService'
-  import ChapterDiscussion from './ChapterDiscussion.vue'
-
-  const route = useRoute()
-  const router = useRouter()
-  const chapter = ref(null)
-  const loading = ref(true)
-
-  const loadData = async (moduleId, chapterId) => {
-    loading.value = true
-    try {
-      const response = await courseService.getChapter(moduleId, chapterId)
-      chapter.value = response
-    } catch (error) {
-      console.error('Failed to load chapter:', error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  onMounted(() => {
-    if (route.params.moduleId && route.params.chapterId) {
-      loadData(route.params.moduleId, route.params.chapterId)
-    }
-  })
-
-  // Watch route for navigation changes
-  watch(
-    () => [route.params.moduleId, route.params.chapterId],
-    ([newModuleId, newChapterId]) => {
-      if (newModuleId && newChapterId) {
-        loadData(newModuleId, newChapterId)
-      }
-    },
-  )
-
-  // Computed properties for safe access
-  const moduleTitle = computed(() => chapter.value?.module?.title || 'Module')
-
-  const hasPrev = computed(() => !!chapter.value?.previous_chapter_id)
-  const hasNext = computed(() => !!chapter.value?.next_chapter_id)
-
-  const prevChapter = () => {
-    if (hasPrev.value) {
-      router.push(
-        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.previous_chapter_id}`,
-      )
-    }
-  }
-
-  const nextChapter = () => {
-    if (hasNext.value) {
-      router.push(
-        `/courses/${route.params.courseId}/modules/${route.params.moduleId}/chapters/${chapter.value.next_chapter_id}`,
-      )
-    }
-  }
-</script>

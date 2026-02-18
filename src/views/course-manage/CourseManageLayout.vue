@@ -11,7 +11,7 @@
   const router = useRouter()
   const courseId = route.params.id
   const course = ref(null)
-  const userRole = ref('Owner') // Mock user role for display
+  const userCourseAccessLevel = ref('Owner') // Mock user role for display
 
   const tabs = [
     { name: 'Overview', routeName: 'CourseOverview' },
@@ -23,10 +23,11 @@
 
   const loadCourse = async () => {
     try {
-      const data = await courseService.getCourseById(courseId)
-      course.value = data
-      if (data.role) {
-        userRole.value = data.role.charAt(0).toUpperCase() + data.role.slice(1)
+      const response = await courseService.getCourseById(courseId)
+      course.value = response.data
+      if (response.data.access_level) {
+        userCourseAccessLevel.value =
+          response.data.access_level.charAt(0).toUpperCase() + response.data.access_level.slice(1)
       }
     } catch (e) {
       console.error('Failed to load course', e)
@@ -77,9 +78,9 @@
                 <User class="w-4 h-4 text-gray-500" />
                 <span class="font-medium">{{ authStore.fullName }}</span>
                 <span class="text-gray-300">/</span>
-                <span class="font-semibold text-indigo-600">{{ userRole }}</span>
+                <span class="font-semibold text-indigo-600">{{ userCourseAccessLevel }}</span>
               </div>
-              <span v-if="userRole === 'Owner'" class="text-xs text-gray-400"
+              <span v-if="userCourseAccessLevel === 'Owner'" class="text-xs text-gray-400"
                 >You have full control over this course.</span
               >
             </div>

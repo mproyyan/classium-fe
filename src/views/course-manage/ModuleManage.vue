@@ -24,7 +24,7 @@
   const loadModule = async () => {
     loading.value = true
     try {
-      const [mod, chaps] = await Promise.all([
+      const [{ data: mod, meta: modMeta }, { data: chaps, meta: chapsMeta }] = await Promise.all([
         courseService.getModule(courseId, moduleId),
         courseService.getChapters(moduleId),
       ])

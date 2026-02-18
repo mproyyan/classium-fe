@@ -1,3 +1,54 @@
+<script setup>
+  import { ref, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { courseService } from '../services/courseService'
+
+  const route = useRoute()
+  const router = useRouter()
+
+  const module = ref(null)
+  const chapters = ref([])
+  const course = ref(null)
+  const isJoined = ref(false)
+  const loading = ref(true)
+
+  const fetchData = async () => {
+    loading.value = true
+    try {
+      const { courseId, moduleId } = route.params
+
+      // Fetch Module Detail
+      const moduleResponse = await courseService.getModule(courseId, moduleId)
+      module.value = moduleResponse.data
+
+      // Fetch Chapters separately
+      const chaptersResponse = await courseService.getChapters(moduleId)
+      chapters.value = chaptersResponse.data
+
+      // Fetch Course Detail for Role check
+      const courseResponse = await courseService.getCourseById(courseId)
+      course.value = courseResponse.data
+
+      if (course.value) {
+        isJoined.value = course.value.role !== 'guest'
+      }
+    } catch (error) {
+      console.error('Failed to fetch module details:', error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  onMounted(() => {
+    fetchData()
+  })
+
+  // Placeholder action
+  const handleJoin = () => {
+    alert('Join functionality to be implemented')
+  }
+</script>
+
 <template>
   <div v-if="loading" class="min-h-screen flex items-center justify-center">
     <p class="text-gray-500">Loading module...</p>
@@ -161,51 +212,3 @@
     <p class="text-gray-500">Module not found.</p>
   </div>
 </template>
-
-<script setup>
-  import { ref, onMounted } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { courseService } from '../services/courseService'
-
-  const route = useRoute()
-  const router = useRouter()
-
-  const module = ref(null)
-  const chapters = ref([])
-  const course = ref(null)
-  const isJoined = ref(false)
-  const loading = ref(true)
-
-  const fetchData = async () => {
-    loading.value = true
-    try {
-      const { courseId, moduleId } = route.params
-
-      // Fetch Module Detail
-      module.value = await courseService.getModule(courseId, moduleId)
-
-      // Fetch Chapters separately as requested
-      chapters.value = await courseService.getChapters(moduleId)
-
-      // Fetch Course Detail for Role check
-      course.value = await courseService.getCourseById(courseId)
-
-      if (course.value) {
-        isJoined.value = course.value.role !== 'guest'
-      }
-    } catch (error) {
-      console.error('Failed to fetch module details:', error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  onMounted(() => {
-    fetchData()
-  })
-
-  // Placeholder action
-  const handleJoin = () => {
-    alert('Join functionality to be implemented')
-  }
-</script>

@@ -14,8 +14,8 @@
   const loadChapter = async () => {
     loading.value = true
     try {
-      const data = await courseService.getChapter(moduleId, chapterId) // Note: getChapter(moduleId, chapterId)
-      if (data) chapter.value = data
+      const response = await courseService.getChapter(moduleId, chapterId)
+      if (response.data) chapter.value = response.data
     } catch (e) {
       console.error('Failed to load chapter', e)
     }
@@ -98,7 +98,7 @@
           @click="save"
           class="text-gray-600 hover:text-gray-900 px-3 py-2 text-sm font-medium"
         >
-          Save Draft
+          Save
         </button>
         <button
           @click="togglePublish"

@@ -26,7 +26,7 @@
 
   onMounted(async () => {
     try {
-      const [course, cats] = await Promise.all([
+      const [{ data: course, meta: courseMeta }, { data: cats }] = await Promise.all([
         courseService.getCourseById(courseId),
         categoryService.getCategories(),
       ])

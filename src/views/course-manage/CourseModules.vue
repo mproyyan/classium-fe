@@ -26,7 +26,8 @@
 
   const loadModules = async () => {
     loading.value = true
-    modules.value = await courseService.getModules(courseId)
+    const response = await courseService.getModules(courseId)
+    modules.value = response.data || []
     hasOrderChanged.value = false
     loading.value = false
   }

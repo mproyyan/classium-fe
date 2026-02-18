@@ -22,9 +22,9 @@
     return 'Good Evening'
   })
 
-  const getCourseMode = (role) => {
-    if (!role) return 'browse'
-    const r = role.toLowerCase()
+  const getCourseMode = (accessLevel) => {
+    if (!accessLevel) return 'browse'
+    const r = accessLevel.toLowerCase()
     if (r === 'owner') return 'owned'
     if (r === 'contributor') return 'contributed'
     return 'learning' // Default for Learner or others
@@ -123,7 +123,7 @@
               v-for="course in courses"
               :key="course.id"
               :course="course"
-              :mode="getCourseMode(course.role)"
+              :mode="getCourseMode(course.access_level)"
             />
             <!-- Dashed Placeholder for New Course -->
             <button
