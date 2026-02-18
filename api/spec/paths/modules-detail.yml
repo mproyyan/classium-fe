@@ -10,7 +10,21 @@ get:
       content:
         application/json:
           schema:
-            $ref: '../schemas/module-detail.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/module-detail.yml'
+              meta:
+                type: object
+                properties:
+                  course_roles:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
     '404':
       $ref: '../responses/not-found.yml'
 
@@ -38,7 +52,10 @@ patch:
       content:
         application/json:
           schema:
-            $ref: '../schemas/module.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/module.yml'
 
 delete:
   tags: [Modules]

@@ -307,9 +307,7 @@
                   discussion.creator.name
                 }}</span>
                 <!-- Role Removed -->
-                <span class="text-xs text-gray-500">{{
-                  formatDate(discussion.created_at)
-                }}</span>
+                <span class="text-xs text-gray-500">{{ formatDate(discussion.created_at) }}</span>
                 <span
                   v-if="discussion.is_pinned"
                   class="ml-auto text-xs font-medium text-amber-600 flex items-center gap-1"
@@ -334,10 +332,7 @@
                 </span>
 
                 <!-- Three-dot Menu for Discussion -->
-                <div
-                  class="relative ml-auto"
-                  v-if="discussion.creator.id === currentUser.id"
-                >
+                <div class="relative ml-auto" v-if="discussion.creator.id === currentUser.id">
                   <button
                     @click.stop="toggleMenu(discussion.id)"
                     class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"
@@ -466,11 +461,7 @@
                 v-if="discussion.messages && discussion.messages.length > 0"
                 class="mt-4 space-y-4 border-l-2 border-gray-100 pl-4"
               >
-                <div
-                  v-for="message in discussion.messages"
-                  :key="message.id"
-                  class="flex gap-3"
-                >
+                <div v-for="message in discussion.messages" :key="message.id" class="flex gap-3">
                   <img
                     :src="message.creator.avatar"
                     class="h-8 w-8 rounded-full border border-gray-200"
@@ -478,15 +469,16 @@
                   />
                   <div class="flex-1 bg-gray-50 rounded-lg p-3 group relative">
                     <div class="flex items-center gap-2 mb-1">
-                      <span class="text-sm font-semibold text-gray-900">{{ message.creator.name }}</span>
+                      <span class="text-sm font-semibold text-gray-900">{{
+                        message.creator.name
+                      }}</span>
                       <!-- Role Removed -->
-                      <span class="text-xs text-gray-500">{{ formatDate(message.created_at) }}</span>
+                      <span class="text-xs text-gray-500">{{
+                        formatDate(message.created_at)
+                      }}</span>
 
                       <!-- Three-dot Menu for Reply -->
-                      <div
-                        class="relative ml-auto"
-                        v-if="message.creator.id === currentUser.id"
-                      >
+                      <div class="relative ml-auto" v-if="message.creator.id === currentUser.id">
                         <button
                           @click.stop="toggleMenu(message.id)"
                           class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"

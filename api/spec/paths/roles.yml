@@ -19,7 +19,10 @@ post:
       content:
         application/json:
           schema:
-            $ref: '../schemas/role.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/role.yml'
 
 get:
   tags: [Roles]
@@ -30,6 +33,9 @@ get:
       content:
         application/json:
           schema:
-            type: array
-            items:
-              $ref: '../schemas/role.yml'
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/role.yml'

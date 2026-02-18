@@ -8,7 +8,7 @@ properties:
   is_pinned:
     type: boolean
   creator:
-    $ref: './user.yml'
+    $ref: './creator.yml'
   discussion:
     $ref: './message-discussion.yml'
   created_at:

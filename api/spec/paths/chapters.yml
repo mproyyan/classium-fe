@@ -21,7 +21,10 @@ post:
       content:
         application/json:
           schema:
-            $ref: '../schemas/chapter-create.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/chapter-create.yml'
 
 get:
   tags: [Chapters]
@@ -34,9 +37,23 @@ get:
       content:
         application/json:
           schema:
-            type: array
-            items:
-              $ref: '../schemas/chapter.yml'
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/chapter.yml'
+              meta:
+                type: object
+                properties:
+                  course_roles:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
 
 put:
   tags: [Chapters]

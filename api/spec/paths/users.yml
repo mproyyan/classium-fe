@@ -12,6 +12,9 @@ get:
       content:
         application/json:
           schema:
-            type: array
-            items:
-              $ref: '../schemas/user.yml'
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/user.yml'

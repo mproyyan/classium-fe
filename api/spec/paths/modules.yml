@@ -21,7 +21,10 @@ post:
       content:
         application/json:
           schema:
-            $ref: '../schemas/module.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/module.yml'
     '400':
       $ref: '../responses/bad-request.yml'
 
@@ -36,9 +39,23 @@ get:
       content:
         application/json:
           schema:
-            type: array
-            items:
-              $ref: '../schemas/module.yml'
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/module.yml'
+              meta:
+                type: object
+                properties:
+                  course_roles:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
 
 put:
   tags: [Modules]

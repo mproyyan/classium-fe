@@ -45,4 +45,15 @@ get:
                 items:
                   $ref: '../schemas/discussion.yml'
               meta:
-                $ref: '../schemas/meta.yml'
+                type: object
+                properties:
+                  course_roles:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+                  pagination:
+                    $ref: '../schemas/pagination.yml'

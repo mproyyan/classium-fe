@@ -146,6 +146,8 @@ components:
       $ref: './schemas/discussion.yml'
     DiscussionMessage:
       $ref: './schemas/discussion-message.yml'
+    Creator:
+      $ref: './schemas/creator.yml'
     BannedParticipant:
       $ref: './schemas/banned-participant.yml'
     Category:

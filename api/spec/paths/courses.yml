@@ -84,4 +84,7 @@ get:
                 items:
                   $ref: '../schemas/course.yml'
               meta:
-                $ref: '../schemas/meta.yml'
+                type: object
+                properties:
+                  pagination:
+                    $ref: '../schemas/pagination.yml'

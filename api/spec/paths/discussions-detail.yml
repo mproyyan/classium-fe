@@ -9,7 +9,21 @@ get:
       content:
         application/json:
           schema:
-            $ref: '../schemas/discussion.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/discussion.yml'
+              meta:
+                type: object
+                properties:
+                  course_roles:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
 
 patch:
   tags: [Discussions]
@@ -35,7 +49,10 @@ patch:
       content:
         application/json:
           schema:
-            $ref: '../schemas/discussion.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/discussion.yml'
 
 delete:
   tags: [Discussions]

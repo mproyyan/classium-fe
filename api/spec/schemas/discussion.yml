@@ -16,7 +16,7 @@ properties:
   chapter:
     $ref: './discussion-chapter.yml'
   creator:
-    $ref: './user.yml'
+    $ref: './creator.yml'
   created_at:
     type: string
     format: date-time

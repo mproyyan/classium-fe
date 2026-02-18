@@ -13,9 +13,12 @@ get:
       content:
         application/json:
           schema:
-            type: array
-            items:
-              $ref: '../schemas/category.yml'
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '../schemas/category.yml'
 
 post:
   tags: [Categories]
@@ -36,7 +39,10 @@ post:
       content:
         application/json:
           schema:
-            $ref: '../schemas/category.yml'
+            type: object
+            properties:
+              data:
+                $ref: '../schemas/category.yml'
     '400':
       $ref: '../responses/bad-request.yml'
     '401':

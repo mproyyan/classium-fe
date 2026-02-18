@@ -1,0 +1,8 @@
+allOf:
+  - $ref: './user.yml'
+  - type: object
+    properties:
+      course_roles:
+        type: array
+        items:
+          type: string
