@@ -162,7 +162,7 @@
               <ChapterDiscussion
                 :chapter-id="chapter.id"
                 :module-id="chapter.module_id"
-                :course-id="'' /* courseId missing */"
+                :course-id="route.params.courseId"
                 :chapter-title="chapter.title"
               />
             </div>

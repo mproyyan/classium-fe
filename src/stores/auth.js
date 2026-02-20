@@ -113,5 +113,15 @@ export const useAuthStore = defineStore('auth', {
       if (!state.keycloak || !state.keycloak.realmAccess) return false
       return state.keycloak.realmAccess.roles.includes('admin')
     },
+    user: (state) => {
+      if (!state.userProfile) return null
+      return {
+        id: state.userProfile.id || state.userProfile.sub,
+        name: `${state.userProfile.firstName} ${state.userProfile.lastName}`,
+        username: state.userProfile.username,
+        email: state.userProfile.email,
+        avatar: state.userProfile.attributes?.avatar?.[0] || null, // Best guess for custom attribute
+      }
+    },
   },
 })

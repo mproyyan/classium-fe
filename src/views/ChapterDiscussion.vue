@@ -1,7 +1,8 @@
 <script setup>
   import { ref, onMounted, computed, watch } from 'vue'
-  import { mockDiscussionService as discussionService } from '../services/mockDiscussionService'
+  import { discussionService } from '../services/discussionService'
   import { useAuthStore } from '../stores/auth'
+  import { Policy } from '../policies'
 
   const props = defineProps({
     chapterId: {
@@ -29,20 +30,33 @@
   const newDescription = ref('')
   const replyContent = ref({}) // Map of messageId -> reply text
   const showReplyInput = ref({}) // Map of messageId -> boolean
+  const permissions = ref([]) // User permissions for this resource context
+  const courseRoles = ref([]) // Roles available in the course (not used directly for logic but good to have)
 
-  // Current User Info (Mock)
-  // In real app, get from auth store
+  // Current User Info
   const currentUser = computed(() => ({
-    id: authStore.user?.id || 'u1',
-    name: authStore.user?.name || 'Alexander G.',
-    avatar: authStore.user?.avatar || 'https://placehold.co/100?text=AG',
-    // role removed from UI as per API spec alignment
+    id: authStore.user?.id,
+    name: authStore.user?.name,
+    avatar: authStore.user?.avatar, // might be null
+  }))
+
+  // Policy Context
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
   }))
 
   const loadDiscussions = async () => {
+    if (!props.chapterId) return
     isLoading.value = true
     try {
-      discussions.value = await discussionService.getChapterDiscussions(props.chapterId)
+      const response = await discussionService.getChapterDiscussions(props.chapterId)
+      discussions.value = response.data
+      // API returns meta with permissions and course_roles
+      if (response.meta) {
+        permissions.value = response.meta.permissions || []
+        courseRoles.value = response.meta.course_roles || []
+      }
     } catch (e) {
       console.error(e)
     }
@@ -63,28 +77,25 @@
   const postMessage = async () => {
     if (!newTitle.value.trim()) return
 
-    const messageData = {
-      userId: currentUser.value.id,
-      userName: currentUser.value.name,
-      userAvatar: currentUser.value.avatar,
-      title: newTitle.value,
-      content: newDescription.value,
-    }
+    try {
+      const discussionData = {
+        title: newTitle.value,
+        description: newDescription.value,
+      }
 
-    await discussionService.createDiscussion(
-      props.chapterId,
-      { moduleId: props.moduleId, courseId: props.courseId },
-      messageData,
-    )
-    newTitle.value = ''
-    newDescription.value = ''
-    loadDiscussions()
+      await discussionService.createDiscussion(props.chapterId, discussionData)
+      newTitle.value = ''
+      newDescription.value = ''
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to post discussion')
+    }
   }
 
-  const toggleReply = (messageId) => {
-    showReplyInput.value[messageId] = !showReplyInput.value[messageId]
-    if (!showReplyInput.value[messageId]) {
-      replyContent.value[messageId] = ''
+  const toggleReply = (discussionId) => {
+    showReplyInput.value[discussionId] = !showReplyInput.value[discussionId]
+    if (!showReplyInput.value[discussionId]) {
+      replyContent.value[discussionId] = ''
     }
   }
 
@@ -92,26 +103,23 @@
     const content = replyContent.value[discussionId]
     if (!content?.trim()) return
 
-    const replyData = {
-      userId: currentUser.value.id,
-      userName: currentUser.value.name,
-      userAvatar: currentUser.value.avatar,
-      content: content,
+    try {
+      await discussionService.postMessage(discussionId, { content })
+
+      // Cleanup
+      replyContent.value[discussionId] = ''
+      showReplyInput.value[discussionId] = false
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to post reply')
     }
-
-    await discussionService.replyToDiscussion(discussionId, replyData)
-
-    // Cleanup
-    replyContent.value[discussionId] = ''
-    showReplyInput.value[discussionId] = false
-    loadDiscussions()
   }
 
   const activeMenu = ref(null)
   const editingId = ref(null)
   const editContent = ref('')
+  const editTitle = ref('')
 
-  // Close menu when clicking outside - simplified for now, just toggle
   const toggleMenu = (id) => {
     if (activeMenu.value === id) {
       activeMenu.value = null
@@ -119,8 +127,6 @@
       activeMenu.value = id
     }
   }
-
-  const editTitle = ref('')
 
   const startEdit = (id, content, title = null) => {
     editingId.value = id
@@ -132,62 +138,105 @@
   const cancelEdit = () => {
     editingId.value = null
     editContent.value = ''
+    editTitle.value = ''
   }
 
   const saveEdit = async (discussionId, messageId) => {
     if (!editContent.value.trim() && !editTitle.value.trim()) return
 
-    // If messageId is provided, update message. Else update discussion description (& title).
-    if (messageId) {
-      await discussionService.updateMessage(discussionId, messageId, editContent.value)
-    } else {
-      await discussionService.updateDiscussion(discussionId, {
-        title: editTitle.value,
-        content: editContent.value,
-      })
+    const discussion = discussions.value.find((d) => d.id === discussionId)
+    if (!discussion) return
+
+    try {
+      // If messageId is provided, update message. Else update discussion description (& title).
+      if (messageId) {
+        const message = discussion.messages.find((m) => m.id === messageId)
+        if (message) {
+          await discussionService.updateMessage(discussionId, messageId, {
+            content: editContent.value,
+            is_pinned: message.is_pinned,
+          })
+        }
+      } else {
+        await discussionService.updateDiscussion(discussionId, {
+          title: editTitle.value,
+          description: editContent.value,
+          status: discussion.status,
+          is_pinned: discussion.is_pinned,
+        })
+      }
+      editingId.value = null
+      editContent.value = ''
+      editTitle.value = ''
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to update')
     }
-    editingId.value = null
-    editContent.value = ''
-    editTitle.value = ''
-    loadDiscussions()
   }
 
   const deleteMessage = async (discussionId, messageId) => {
     if (confirm('Are you sure you want to delete this message?')) {
-      await discussionService.deleteMessage(discussionId, messageId)
-      loadDiscussions()
+      try {
+        await discussionService.deleteMessage(discussionId, messageId)
+        loadDiscussions()
+      } catch (error) {
+        alert('Failed to delete message')
+      }
     }
   }
 
   const deleteDiscussion = async (discussionId) => {
     if (confirm('Are you sure you want to delete this discussion thread? This cannot be undone.')) {
-      await discussionService.deleteDiscussion(discussionId)
-      loadDiscussions()
+      try {
+        await discussionService.deleteDiscussion(discussionId)
+        loadDiscussions()
+      } catch (error) {
+        alert('Failed to delete discussion')
+      }
     }
   }
 
   const togglePin = async (discussion) => {
-    await discussionService.togglePin(discussion.id, discussion.is_pinned) // Use is_pinned
-    activeMenu.value = null
-    loadDiscussions()
+    try {
+      await discussionService.togglePin(discussion)
+      activeMenu.value = null
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to pin/unpin')
+    }
   }
 
   const toggleStatus = async (discussion) => {
-    await discussionService.toggleStatus(discussion.id, discussion.status)
-    activeMenu.value = null
-    loadDiscussions()
+    try {
+      await discussionService.toggleStatus(discussion)
+      activeMenu.value = null
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to change status')
+    }
+  }
+
+  const toggleMessagePin = async (discussionId, message) => {
+    try {
+      await discussionService.toggleMessagePin(discussionId, message)
+      activeMenu.value = null
+      loadDiscussions()
+    } catch (error) {
+      alert('Failed to pin/unpin message')
+    }
   }
 
   const formatDate = (isoString) => {
+    if (!isoString) return ''
     const date = new Date(isoString)
-    if (isNaN(date)) return 'Just now'
+    if (isNaN(date.getTime())) return 'Just now'
 
     // Simple relative time
     const diff = (new Date() - date) / 1000 // seconds
     if (diff < 60) return 'Just now'
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-    // Date with time (Requested: jam dan menit)
+
     return (
       date.toLocaleDateString() +
       ' ' +
@@ -195,33 +244,21 @@
     )
   }
 
-  const toggleMessagePin = async (discussionId, message) => {
-    await discussionService.toggleMessagePin(discussionId, message.id, message.is_pinned) // Use is_pinned
-    activeMenu.value = null
-    loadDiscussions()
+  const getAvatar = (user) => {
+    return (
+      user?.avatar ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'User')}&background=random`
+    )
+  }
+
+  const getBadges = (user) => {
+    return user?.course_roles || []
   }
 
   const vClickOutside = {
     mounted(el, binding) {
       el.clickOutsideEvent = function (event) {
-        // Check if click was outside the element and its children
-        if (
-          !(el === event.target || el.contains(event.target)) &&
-          // Also check if click was on the trigger button (which needs to be identified somehow, or we just rely on bubbling order if not careful)
-          // Actually easier: just don't close if clicking purely inside.
-          // The issue is clicking the *button* that opens it might trigger this if not careful.
-          // But usually the button *toggles* it. If it's open, clicking button toggles (closes).
-          // If we click outside, we want to close.
-          // We'll ignore clicks on the button if we can, but simplest is:
-          true
-        ) {
-          // Check if the click target is the button that opened this specific menu?
-          // Let's keep it simple: if click is outside dropdown, call binding.
-          // NOTE: The toggle button itself might trigger this.
-          // If I click the toggle button, `toggleMenu` runs. If `clickOutside` also runs, they might race.
-          // `toggleMenu` toggles. `clickOutside` sets to null.
-          // We should stopPropagation on the toggle button or check here.
-          // Let's assume the user handles toggle buttons carefully or we add a stop modifier to buttons.
+        if (!(el === event.target || el.contains(event.target))) {
           binding.value(event)
         }
       }
@@ -247,7 +284,7 @@
     <div class="bg-gray-50 p-4 rounded-lg mb-8 border border-gray-200">
       <div class="flex gap-4">
         <img
-          :src="currentUser.avatar"
+          :src="getAvatar(currentUser)"
           alt="Avatar"
           class="h-10 w-10 rounded-full border border-gray-300"
         />
@@ -291,48 +328,72 @@
         :key="discussion.id"
         class="border-b border-gray-100 pb-6 last:border-0"
       >
-        <!-- Thread Starter (First Message) -->
-        <!-- Thread Starter (Description) -->
+        <!-- Discussion Content -->
         <div>
           <div class="flex gap-4">
             <img
-              :src="discussion.creator.avatar"
+              :src="getAvatar(discussion.creator)"
               class="h-10 w-10 rounded-full border border-gray-200"
-              :alt="discussion.creator.name"
+              :alt="discussion.creator?.name"
             />
             <div class="flex-1">
               <!-- Meta -->
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-sm font-semibold text-gray-900">{{
-                  discussion.creator.name
-                }}</span>
-                <!-- Role Removed -->
-                <span class="text-xs text-gray-500">{{ formatDate(discussion.created_at) }}</span>
-                <span
-                  v-if="discussion.is_pinned"
-                  class="ml-auto text-xs font-medium text-amber-600 flex items-center gap-1"
-                >
-                  <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
-                  </svg>
-                  Pinned
-                </span>
-                <span
-                  v-if="discussion.status === 'Closed'"
-                  class="ml-2 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full flex items-center gap-1"
-                >
-                  <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fill-rule="evenodd"
-                      d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                      clip-rule="evenodd"
-                    />
-                  </svg>
-                  Closed
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <span class="text-sm font-semibold text-gray-900">
+                  {{ discussion.creator?.name || 'Unknown' }}
                 </span>
 
+                <!-- Badges -->
+                <span
+                  v-for="role in getBadges(discussion.creator)"
+                  :key="role"
+                  class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800"
+                >
+                  {{ role }}
+                </span>
+
+                <span class="text-xs text-gray-500">{{ formatDate(discussion.created_at) }}</span>
+                <svg
+                  v-if="discussion.is_pinned"
+                  class="ml-2 w-3 h-3 text-amber-600"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+                </svg>
+                <svg
+                  v-if="discussion.status?.toLowerCase() === 'closed'"
+                  class="ml-1 w-3 h-3 text-gray-500"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+
                 <!-- Three-dot Menu for Discussion -->
-                <div class="relative ml-auto" v-if="discussion.creator.id === currentUser.id">
+                <div
+                  class="relative ml-auto"
+                  v-if="
+                    Policy.Discussion.canUpdate(
+                      currentUser,
+                      discussion,
+                      permissions,
+                      policyContext,
+                    ) ||
+                    Policy.Discussion.canDelete(
+                      currentUser,
+                      discussion,
+                      permissions,
+                      policyContext,
+                    ) ||
+                    Policy.Discussion.canPin(permissions, policyContext) ||
+                    Policy.Discussion.canClose(permissions, policyContext)
+                  "
+                >
                   <button
                     @click.stop="toggleMenu(discussion.id)"
                     class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"
@@ -350,25 +411,60 @@
                     v-click-outside="() => (activeMenu = null)"
                   >
                     <button
+                      v-if="
+                        Policy.Discussion.canUpdate(
+                          currentUser,
+                          discussion,
+                          permissions,
+                          policyContext,
+                        )
+                      "
                       @click="startEdit(discussion.id, discussion.description, discussion.title)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
                       Update
                     </button>
                     <button
+                      v-if="Policy.Discussion.canPin(permissions, policyContext)"
                       @click="togglePin(discussion)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
                       {{ discussion.is_pinned ? 'Unpin' : 'Pin' }}
                     </button>
                     <button
+                      v-if="Policy.Discussion.canClose(permissions, policyContext)"
                       @click="toggleStatus(discussion)"
                       class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                     >
-                      {{ discussion.status === 'Closed' ? 'Open' : 'Close' }}
+                      {{ discussion.status?.toLowerCase() === 'closed' ? 'Open' : 'Close' }}
                     </button>
-                    <div class="border-t border-gray-100 my-1"></div>
+                    <div
+                      v-if="
+                        (Policy.Discussion.canUpdate(
+                          currentUser,
+                          discussion,
+                          permissions,
+                          policyContext,
+                        ) ||
+                          Policy.Discussion.canPin(permissions, policyContext)) &&
+                        Policy.Discussion.canDelete(
+                          currentUser,
+                          discussion,
+                          permissions,
+                          policyContext,
+                        )
+                      "
+                      class="border-t border-gray-100 my-1"
+                    ></div>
                     <button
+                      v-if="
+                        Policy.Discussion.canDelete(
+                          currentUser,
+                          discussion,
+                          permissions,
+                          policyContext,
+                        )
+                      "
                       @click="deleteDiscussion(discussion.id)"
                       class="block w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50"
                     >
@@ -378,7 +474,7 @@
                 </div>
               </div>
 
-              <!-- Content -->
+              <!-- Content or Edit Mode -->
               <div v-if="editingId === discussion.id">
                 <input
                   v-model="editTitle"
@@ -414,7 +510,7 @@
               <!-- Actions -->
               <div class="mt-2 flex items-center gap-4">
                 <button
-                  v-if="discussion.status !== 'Closed'"
+                  v-if="discussion.status?.toLowerCase() !== 'closed'"
                   @click="toggleReply(discussion.id)"
                   class="text-xs font-medium text-gray-500 hover:text-indigo-600 flex items-center gap-1"
                 >
@@ -463,22 +559,57 @@
               >
                 <div v-for="message in discussion.messages" :key="message.id" class="flex gap-3">
                   <img
-                    :src="message.creator.avatar"
+                    :src="getAvatar(message.creator)"
                     class="h-8 w-8 rounded-full border border-gray-200"
-                    :alt="message.creator.name"
+                    :alt="message.creator?.name"
                   />
-                  <div class="flex-1 bg-gray-50 rounded-lg p-3 group relative">
-                    <div class="flex items-center gap-2 mb-1">
-                      <span class="text-sm font-semibold text-gray-900">{{
-                        message.creator.name
-                      }}</span>
-                      <!-- Role Removed -->
+                  <div class="flex-1 bg-gray-50 rounded-lg pl-2 pb-3 group relative">
+                    <div class="flex items-center gap-2 mb-1 flex-wrap">
+                      <span class="text-sm font-semibold text-gray-900">
+                        {{ message.creator?.name || 'Unknown' }}
+                      </span>
+
+                      <!-- Badges -->
+                      <span
+                        v-for="role in getBadges(message.creator)"
+                        :key="role"
+                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800"
+                      >
+                        {{ role }}
+                      </span>
+
                       <span class="text-xs text-gray-500">{{
                         formatDate(message.created_at)
                       }}</span>
 
+                      <svg
+                        v-if="message.is_pinned"
+                        class="ml-2 w-3 h-3 text-amber-600"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+                      </svg>
+
                       <!-- Three-dot Menu for Reply -->
-                      <div class="relative ml-auto" v-if="message.creator.id === currentUser.id">
+                      <div
+                        class="relative ml-auto"
+                        v-if="
+                          Policy.Message.canUpdate(
+                            currentUser,
+                            message,
+                            permissions,
+                            policyContext,
+                          ) ||
+                          Policy.Message.canDelete(
+                            currentUser,
+                            message,
+                            permissions,
+                            policyContext,
+                          ) ||
+                          Policy.Message.canPin(permissions, policyContext)
+                        "
+                      >
                         <button
                           @click.stop="toggleMenu(message.id)"
                           class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200"
@@ -496,18 +627,35 @@
                           v-click-outside="() => (activeMenu = null)"
                         >
                           <button
+                            v-if="
+                              Policy.Message.canUpdate(
+                                currentUser,
+                                message,
+                                permissions,
+                                policyContext,
+                              )
+                            "
                             @click="startEdit(message.id, message.content)"
                             class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                           >
                             Update
                           </button>
                           <button
+                            v-if="Policy.Message.canPin(permissions, policyContext)"
                             @click="toggleMessagePin(discussion.id, message)"
                             class="block w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-100"
                           >
                             {{ message.is_pinned ? 'Unpin' : 'Pin' }}
                           </button>
                           <button
+                            v-if="
+                              Policy.Message.canDelete(
+                                currentUser,
+                                message,
+                                permissions,
+                                policyContext,
+                              )
+                            "
                             @click="deleteMessage(discussion.id, message.id)"
                             class="block w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50"
                           >
