@@ -1,6 +1,21 @@
 import api from '../api/axios'
 
 export const discussionService = {
+  // --- Course Context ---
+
+  async getCourseDiscussions(courseId, params = {}) {
+    try {
+      const response = await api.get(`/courses/${courseId}/discussions`, { params })
+      return {
+        data: response.data.data,
+        meta: response.data.meta,
+      }
+    } catch (error) {
+      console.error(`Failed to fetch discussions for course ${courseId}:`, error)
+      throw error
+    }
+  },
+
   // --- Chapter Context ---
 
   async getChapterDiscussions(chapterId) {

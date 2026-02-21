@@ -1,8 +1,8 @@
 <script setup>
   import { ref, onMounted, computed, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { mockDiscussionService } from '../../services/mockDiscussionService'
-  import { mockCourseService } from '../../services/mockCourseService'
+  import { discussionService } from '../../services/discussionService'
+  import { courseService } from '../../services/courseService'
 
   const route = useRoute()
   const router = useRouter()
@@ -19,19 +19,54 @@
     moduleId: '',
     chapterId: '',
     status: 'All',
-    sort: 'Latest Update',
+    sort: 'newest',
   })
+
+  const availableChapters = ref([])
 
   const loadMeta = async () => {
     // Load modules for filter dropdown
-    modules.value = await mockCourseService.getModules(courseId)
+    try {
+      const res = await courseService.getModules(courseId)
+      modules.value = res.data
+    } catch (e) {
+      console.error('Failed to load modules:', e)
+    }
   }
 
   const loadDiscussions = async () => {
     isLoading.value = true
 
-    discussions.value = await mockDiscussionService.getAllCourseDiscussions(courseId, filters.value)
-    isLoading.value = false
+    try {
+      const params = {
+        page: 1, // Add pagination state if needed in future
+        limit: 50,
+        sortBy: filters.value.sort,
+      }
+      if (filters.value.search) params.search = filters.value.search
+      if (filters.value.moduleId) params.moduleId = filters.value.moduleId
+      if (filters.value.chapterId) params.chapterId = filters.value.chapterId
+      
+      if (filters.value.status && filters.value.status !== 'All') {
+        params.status = filters.value.status.toLowerCase()
+      }
+
+      const response = await discussionService.getCourseDiscussions(courseId, params)
+      discussions.value = response.data || []
+    } catch (error) {
+      console.error('Failed to load discussions:', error)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const getModuleForChapter = (moduleId) => {
+    for (const mod of modules.value) {
+      if (mod.id === moduleId) {
+        return mod
+      }
+    }
+    return null
   }
 
   onMounted(async () => {
@@ -57,36 +92,51 @@
     }, 300)
   }
 
-  // Computed for secondary filter
-  const availableChapters = computed(() => {
-    if (!filters.value.moduleId) return []
-    const mod = modules.value.find((m) => m.id === filters.value.moduleId)
-    return mod ? mod.chapters : []
-  })
-
-  // Watch moduleId change to reset chapterId
+  // Watch moduleId change to load chapters and reset chapterId
   watch(
     () => filters.value.moduleId,
-    () => {
+    async (newModuleId) => {
       filters.value.chapterId = ''
+      if (newModuleId) {
+        try {
+          const res = await courseService.getChapters(newModuleId)
+          availableChapters.value = res.data || res
+        } catch (e) {
+          console.error('Failed to load chapters:', e)
+          availableChapters.value = []
+        }
+      } else {
+        availableChapters.value = []
+      }
     },
   )
 
   // Actions
   const navigateToDiscussion = (discussion) => {
-    // In real app, maybe open a modal or specific management view.
-    // For now, let's go to the chapter discussion
-    router.push(`/modules/${discussion.moduleId}/chapters/${discussion.chapter_id}`)
+    const mod = getModuleForChapter(discussion.chapter?.module_id)
+    if (mod) {
+      router.push(`/courses/${courseId}/modules/${mod.id}/chapters/${discussion.chapter?.id}`)
+    }
   }
 
-  const togglePin = async (discussion) => {
-    const newState = await mockDiscussionService.togglePin(discussion.id)
-    discussion.pinned = newState
+  const deleteDiscussion = async (discussion) => {
+    if (confirm('Are you sure you want to delete this discussion thread? This cannot be undone.')) {
+      try {
+        await discussionService.deleteDiscussion(discussion.id)
+        loadDiscussions()
+      } catch (e) {
+        alert('Failed to delete discussion')
+      }
+    }
   }
 
   const toggleStatus = async (discussion) => {
-    const newState = await mockDiscussionService.toggleStatus(discussion.id)
-    discussion.status = newState
+    try {
+      await discussionService.toggleStatus(discussion)
+      loadDiscussions()
+    } catch (e) {
+      alert('Failed to change status')
+    }
   }
 
   const formatDate = (isoString) => {
@@ -131,8 +181,8 @@
           v-model="filters.sort"
           class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border"
         >
-          <option value="Latest Update">Latest Update</option>
-          <option value="Newest">Newest</option>
+          <option value="newest">Newest</option>
+          <option value="mostReplies">Most Replies</option>
         </select>
       </div>
 
@@ -201,23 +251,20 @@
                 </div>
                 <span class="text-gray-300">|</span>
                 <span class="text-xs text-gray-500">
-                  {{ modules.find((m) => m.id === discussion.moduleId)?.title }} &rsaquo;
+                  {{ getModuleForChapter(discussion.chapter?.module_id)?.title || 'Unknown Module' }} &rsaquo;
                   <span class="font-medium text-gray-700">{{
-                    modules
-                      .find((m) => m.id === discussion.moduleId)
-                      ?.chapters?.find((c) => c.id === discussion.chapter_id)?.title ||
-                    'Unknown Chapter'
+                    discussion.chapter?.title || 'Unknown Chapter'
                   }}</span>
                 </span>
               </div>
               <div class="flex items-center gap-2">
                 <span
-                  v-if="discussion.pinned"
+                  v-if="discussion.is_pinned"
                   class="shrink-0 inline-block px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full"
                   >Pinned</span
                 >
                 <span
-                  v-if="discussion.status === 'Closed'"
+                  v-if="discussion.status === 'closed'"
                   class="shrink-0 inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-800 rounded-full"
                   >Closed</span
                 >
@@ -237,7 +284,7 @@
                 <p
                   class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800"
                 >
-                  {{ discussion.messages.length - 1 }} Replies
+                  {{ discussion.replies_count || 0 }} Replies
                 </p>
               </div>
             </div>
@@ -255,7 +302,7 @@
                       d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"
                     />
                   </svg>
-                  {{ discussion.participants.length }} Participants
+                  {{ discussion.participant_count || 0 }} Participants
                 </p>
               </div>
               <div class="mt-2 flex items-center text-xs text-gray-500 sm:mt-0">
@@ -281,16 +328,16 @@
             <!-- Action Footer -->
             <div class="mt-4 pt-3 border-t border-gray-100 flex justify-end gap-3">
               <button
-                @click="togglePin(discussion)"
-                class="text-xs font-medium text-gray-500 hover:text-amber-600"
+                @click="deleteDiscussion(discussion)"
+                class="text-xs font-medium text-red-500 hover:text-red-700"
               >
-                {{ discussion.pinned ? 'Unpin' : 'Pin' }}
+                Delete
               </button>
               <button
                 @click="toggleStatus(discussion)"
                 class="text-xs font-medium text-gray-500 hover:text-gray-900"
               >
-                {{ discussion.status === 'Closed' ? 'Re-open' : 'Close' }}
+                {{ discussion.status === 'closed' ? 'Re-open' : 'Close' }}
               </button>
               <span class="text-gray-300">|</span>
               <button

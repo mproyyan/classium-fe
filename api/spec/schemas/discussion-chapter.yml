@@ -3,6 +3,9 @@ properties:
   id:
     type: string
     format: uuid
+  module_id:
+    type: string
+    format: uuid
   title:
     type: string
   position:

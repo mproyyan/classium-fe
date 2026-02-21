@@ -32,6 +32,11 @@ get:
       schema:
         type: string
         enum: [newest, mostReplies]
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum: [open, closed]
   responses:
     '200':
       description: List discussions
