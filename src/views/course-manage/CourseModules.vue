@@ -1,15 +1,32 @@
 <script setup>
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { courseService } from '../../services/courseService'
+  import { useAuthStore } from '../../stores/auth'
   import BaseModal from '../../components/common/BaseModal.vue'
   import { Pencil, Trash2, Settings } from 'lucide-vue-next'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const router = useRouter()
   const courseId = route.params.id
   const modules = ref([])
   const loading = ref(true)
+
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canCreate = computed(() => Policy.Module.canCreate(userPermissions.value, policyContext.value))
+  const canUpdate = computed(() => Policy.Module.canUpdate(userPermissions.value, policyContext.value))
+  const canDelete = computed(() => Policy.Module.canDelete(userPermissions.value, policyContext.value))
+  const canReorder = computed(() => Policy.Module.canReorder(userPermissions.value, policyContext.value))
 
   // Modal States
   const isCreateModalOpen = ref(false)
@@ -28,6 +45,12 @@
     loading.value = true
     const response = await courseService.getModules(courseId)
     modules.value = response.data || []
+    
+    if (response.meta) {
+      if (response.meta.permissions) userPermissions.value = response.meta.permissions
+      if (response.meta.course_roles) courseRoles.value = response.meta.course_roles
+    }
+
     hasOrderChanged.value = false
     loading.value = false
   }
@@ -116,6 +139,7 @@
           Save Order
         </button>
         <button
+          v-if="canCreate"
           @click="openCreateModal"
           class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm"
         >
@@ -226,7 +250,7 @@
         class="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow gap-4"
       >
         <div class="flex items-start gap-4">
-          <div class="flex flex-col gap-1 pt-1">
+          <div v-if="canReorder" class="flex flex-col gap-1 pt-1">
             <button
               @click="moveModule(index, -1)"
               :disabled="index === 0"
@@ -295,8 +319,9 @@
           >
             <Settings class="w-4 h-4" /> Manage Content
           </button>
-          <div class="h-5 w-px bg-gray-300 mx-1"></div>
+          <div v-if="canUpdate || canDelete" class="h-5 w-px bg-gray-300 mx-1"></div>
           <button
+            v-if="canUpdate"
             @click="openEditModal(module)"
             class="text-gray-400 hover:text-indigo-600 transition-colors p-1"
             title="Edit Properties"
@@ -304,6 +329,7 @@
             <Pencil class="w-4 h-4" />
           </button>
           <button
+            v-if="canDelete"
             @click="openDeleteModal(module)"
             class="text-gray-400 hover:text-red-600 transition-colors p-1"
             title="Delete"

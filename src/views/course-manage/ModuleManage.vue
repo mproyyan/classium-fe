@@ -1,9 +1,11 @@
 <script setup>
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { courseService } from '../../services/courseService'
+  import { useAuthStore } from '../../stores/auth'
   import BaseModal from '../../components/common/BaseModal.vue'
   import { Trash2, FileText, ArrowLeft, Plus } from 'lucide-vue-next'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const router = useRouter()
@@ -12,6 +14,21 @@
   const module = ref(null)
   const loading = ref(true)
   const hasOrderChanged = ref(false)
+
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canCreate = computed(() => Policy.Chapter.canCreate(userPermissions.value, policyContext.value))
+  const canUpdate = computed(() => Policy.Chapter.canUpdate(userPermissions.value, policyContext.value))
+  const canDelete = computed(() => Policy.Chapter.canDelete(userPermissions.value, policyContext.value))
+  const canReorder = computed(() => Policy.Chapter.canReorder(userPermissions.value, policyContext.value))
 
   // Modals
   const isCreateModalOpen = ref(false)
@@ -30,6 +47,10 @@
       ])
       // Combine module details with chapters list
       module.value = { ...mod, chapters: chaps }
+      if (chapsMeta) {
+        if (chapsMeta.permissions) userPermissions.value = chapsMeta.permissions
+        if (chapsMeta.course_roles) courseRoles.value = chapsMeta.course_roles
+      }
     } catch (e) {
       console.error('Failed to load module', e)
     }
@@ -152,6 +173,7 @@
           Save Order
         </button>
         <button
+          v-if="canCreate"
           @click="openCreateModal"
           class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
         >
@@ -206,6 +228,7 @@
     >
       <p class="text-gray-500">This module has no chapters yet.</p>
       <button
+        v-if="canCreate"
         @click="openCreateModal"
         class="mt-2 text-indigo-600 hover:text-indigo-800 font-medium"
       >
@@ -221,7 +244,7 @@
           class="p-4 hover:bg-gray-50 flex items-center justify-between transition-colors"
         >
           <div class="flex items-center gap-3">
-            <div class="flex flex-col gap-1">
+            <div v-if="canReorder" class="flex flex-col gap-1">
               <button
                 @click="moveChapter(index, -1)"
                 :disabled="index === 0"
@@ -279,12 +302,14 @@
           </div>
           <div class="flex items-center gap-3">
             <button
+              v-if="canUpdate"
               @click="editChapter(chapter.id)"
               class="text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-1"
             >
               <FileText class="w-4 h-4" /> Edit Content
             </button>
             <button
+              v-if="canDelete"
               @click="openDeleteModal(chapter)"
               class="text-gray-400 hover:text-red-600 p-1.5 hover:bg-red-50 rounded-md transition-colors"
             >

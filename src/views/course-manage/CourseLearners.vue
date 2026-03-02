@@ -16,6 +16,8 @@
   import BaseModal from '../../components/common/BaseModal.vue'
   import UserSearchInput from '../../components/common/UserSearchInput.vue'
   import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue'
+  import { useAuthStore } from '../../stores/auth'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const courseId = route.params.id
@@ -25,6 +27,23 @@
   const loading = ref(true)
   const filterStatus = ref('')
   const searchQuery = ref('')
+
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canAddMember = computed(() => Policy.Membership.canAddMember(userPermissions.value, policyContext.value))
+  const canBanParticipant = computed(() => Policy.Membership.canBanParticipant(userPermissions.value, policyContext.value))
+  const canUnbanParticipant = computed(() => Policy.Membership.canUnbanParticipant(userPermissions.value, policyContext.value))
+  const canRemoveMember = computed(() => Policy.Membership.canRemoveMember(userPermissions.value, policyContext.value))
+
+  const canManageAnyParticipant = computed(() => canBanParticipant.value || canUnbanParticipant.value || canRemoveMember.value)
 
   // Pagination State
   const page = ref(1)
@@ -55,6 +74,11 @@
       const response = await courseService.getLearners(courseId, params)
       learners.value = response.data || []
       total.value = response.meta?.total || 0
+
+      if (response.meta) {
+        if (response.meta.permissions) userPermissions.value = response.meta.permissions
+        if (response.meta.course_roles) courseRoles.value = response.meta.course_roles
+      }
     } catch (e) {
       console.error('Failed to load learners', e)
     } finally {
@@ -204,6 +228,7 @@
         </div>
       </div>
       <button
+        v-if="canAddMember"
         @click="openModal('invite')"
         class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
       >
@@ -267,6 +292,7 @@
         <p class="mt-1 text-sm text-gray-500">Get started by inviting learners to your course.</p>
         <div class="mt-6">
           <button
+            v-if="canAddMember"
             @click="openModal('invite')"
             type="button"
             class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
@@ -324,7 +350,7 @@
             </div>
 
             <!-- Actions Menu -->
-            <Menu as="div" class="relative inline-block text-left" v-if="person.role !== 'Owner'">
+            <Menu as="div" class="relative inline-block text-left" v-if="person.role !== 'Owner' && canManageAnyParticipant">
               <div>
                 <MenuButton
                   class="flex items-center text-gray-400 hover:text-gray-600 focus:outline-none p-1 rounded-full hover:bg-gray-100 transition-colors"
@@ -347,7 +373,7 @@
                 >
                   <div class="py-1">
                     <template v-if="!person.is_banned">
-                      <MenuItem v-slot="{ active }">
+                      <MenuItem v-if="canBanParticipant" v-slot="{ active }">
                         <button
                           @click="openModal('ban', person)"
                           :class="[
@@ -360,7 +386,7 @@
                       </MenuItem>
                     </template>
                     <template v-else>
-                      <MenuItem v-slot="{ active }">
+                      <MenuItem v-if="canUnbanParticipant" v-slot="{ active }">
                         <button
                           @click="openModal('unban', person)"
                           :class="[
@@ -373,7 +399,7 @@
                       </MenuItem>
                     </template>
                   </div>
-                  <div class="py-1">
+                  <div class="py-1" v-if="canRemoveMember">
                     <MenuItem v-slot="{ active }">
                       <button
                         @click="openModal('remove', person)"

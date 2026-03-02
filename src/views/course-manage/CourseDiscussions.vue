@@ -3,6 +3,8 @@
   import { useRoute, useRouter } from 'vue-router'
   import { discussionService } from '../../services/discussionService'
   import { courseService } from '../../services/courseService'
+  import { useAuthStore } from '../../stores/auth'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const router = useRouter()
@@ -11,6 +13,22 @@
   const discussions = ref([])
   const isLoading = ref(true)
   const modules = ref([])
+
+  const permissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const currentUser = computed(() => ({
+    id: authStore.user?.id,
+    name: authStore.user?.name,
+    avatar: authStore.user?.avatar,
+  }))
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
 
   // Filters
   const searchDisplay = ref('')
@@ -53,6 +71,10 @@
 
       const response = await discussionService.getCourseDiscussions(courseId, params)
       discussions.value = response.data || []
+      if (response.meta) {
+        if (response.meta.permissions) permissions.value = response.meta.permissions
+        if (response.meta.course_roles) courseRoles.value = response.meta.course_roles
+      }
     } catch (error) {
       console.error('Failed to load discussions:', error)
     } finally {
@@ -294,7 +316,7 @@
                 <p class="flex items-center text-xs text-gray-500">
                   <!-- Heroicon name: solid/users -->
                   <svg
-                    class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400"
+                    class="shrink-0 mr-1.5 h-4 w-4 text-gray-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -307,7 +329,7 @@
               </div>
               <div class="mt-2 flex items-center text-xs text-gray-500 sm:mt-0">
                 <svg
-                  class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400"
+                  class="shrink-0 mr-1.5 h-4 w-4 text-gray-400"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -328,18 +350,20 @@
             <!-- Action Footer -->
             <div class="mt-4 pt-3 border-t border-gray-100 flex justify-end gap-3">
               <button
+                v-if="Policy.Discussion.canDelete(currentUser, discussion, permissions, policyContext)"
                 @click="deleteDiscussion(discussion)"
                 class="text-xs font-medium text-red-500 hover:text-red-700"
               >
                 Delete
               </button>
               <button
+                v-if="Policy.Discussion.canClose(permissions, policyContext)"
                 @click="toggleStatus(discussion)"
                 class="text-xs font-medium text-gray-500 hover:text-gray-900"
               >
                 {{ discussion.status === 'closed' ? 'Re-open' : 'Close' }}
               </button>
-              <span class="text-gray-300">|</span>
+              <span class="text-gray-300" v-if="Policy.Discussion.canClose(currentUser, discussion, permissions, policyContext) || Policy.Discussion.canDelete(currentUser, discussion, permissions, policyContext)">|</span>
               <button
                 @click="navigateToDiscussion(discussion)"
                 class="text-xs font-medium text-indigo-600 hover:text-indigo-900"

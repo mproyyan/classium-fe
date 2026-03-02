@@ -1,10 +1,12 @@
 <script setup>
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { courseService } from '../../services/courseService'
   import { categoryService } from '../../services/categoryService'
+  import { useAuthStore } from '../../stores/auth'
   import BaseModal from '../../components/common/BaseModal.vue'
   import { Trash2 } from 'lucide-vue-next'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const router = useRouter()
@@ -23,6 +25,18 @@
   const isDeleting = ref(false)
 
   const categories = ref([])
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canUpdate = computed(() => Policy.Course.canUpdate(userPermissions.value, policyContext.value))
+  const canDelete = computed(() => Policy.Course.canDelete(userPermissions.value, policyContext.value))
 
   onMounted(async () => {
     try {
@@ -30,6 +44,11 @@
         courseService.getCourseById(courseId),
         categoryService.getCategories(),
       ])
+
+      if (courseMeta) {
+        if (courseMeta.permissions) userPermissions.value = courseMeta.permissions
+        if (courseMeta.course_roles) courseRoles.value = courseMeta.course_roles
+      }
 
       if (course) {
         form.value = {
@@ -99,7 +118,8 @@
           <input
             v-model="form.title"
             type="text"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
+            :disabled="!canUpdate"
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border disabled:bg-gray-100 disabled:text-gray-500"
           />
         </div>
 
@@ -108,7 +128,8 @@
           <label class="block text-sm font-medium text-gray-700">Status</label>
           <select
             v-model="form.status"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
+            :disabled="!canUpdate"
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border disabled:bg-gray-100 disabled:text-gray-500"
           >
             <option value="draft">Draft</option>
             <option value="published">Published</option>
@@ -120,7 +141,8 @@
           <label class="block text-sm font-medium text-gray-700">Category</label>
           <select
             v-model="form.category_id"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
+            :disabled="!canUpdate"
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border disabled:bg-gray-100 disabled:text-gray-500"
           >
             <option value="" disabled>Select a category</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
@@ -133,22 +155,26 @@
           <textarea
             v-model="form.description"
             rows="10"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border font-mono resize-y"
+            :disabled="!canUpdate"
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border font-mono resize-y disabled:bg-gray-100 disabled:text-gray-500"
           ></textarea>
         </div>
       </div>
 
       <!-- Action -->
-      <div class="pt-6 flex justify-between items-center border-t border-gray-100">
+      <div v-if="canUpdate || canDelete" class="pt-6 flex justify-between items-center border-t border-gray-100">
         <button
+          v-if="canDelete"
           @click="openDeleteModal"
           type="button"
           class="text-red-600 hover:text-red-800 text-sm font-medium flex items-center gap-2 px-3 py-2 hover:bg-red-50 rounded-md transition-colors"
         >
           <Trash2 class="w-4 h-4" /> Delete Course
         </button>
+        <div v-else></div>
 
         <button
+          v-if="canUpdate"
           @click="save"
           :disabled="saving"
           class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50"

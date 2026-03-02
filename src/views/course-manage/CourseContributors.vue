@@ -3,6 +3,8 @@
   import { useRoute } from 'vue-router'
   import { courseService } from '../../services/courseService'
   import { roleService } from '../../services/roleService'
+  import { useAuthStore } from '../../stores/auth'
+  import { Policy } from '../../policies'
   import { Trash2, UserPlus, Pencil, ChevronLeft, ChevronRight } from 'lucide-vue-next'
   import UserSearchInput from '../../components/common/UserSearchInput.vue'
 
@@ -23,6 +25,19 @@
   const isInviting = ref(false)
   const isEditing = ref(false)
 
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canAssignRoles = computed(() => Policy.Membership.canAssignRoles(userPermissions.value, policyContext.value))
+  const canRemoveStaff = computed(() => Policy.Membership.canRemoveStaff(userPermissions.value, policyContext.value))
+
   const loadData = async () => {
     loading.value = true
     try {
@@ -32,6 +47,11 @@
       ])
       contributors.value = contribsResponse.data || []
       total.value = contribsResponse.meta?.total || 0
+
+      if (contribsResponse.meta) {
+        if (contribsResponse.meta.permissions) userPermissions.value = contribsResponse.meta.permissions
+        if (contribsResponse.meta.course_roles) courseRoles.value = contribsResponse.meta.course_roles
+      }
 
       console.log('Roles loaded:', rolesData)
       roles.value = Array.isArray(rolesData) ? rolesData : rolesData?.data || []
@@ -123,7 +143,7 @@
     </div>
 
     <!-- Invite/Edit Panel -->
-    <div class="bg-white border border-gray-200 rounded-lg p-6 mb-8 shadow-sm">
+    <div v-if="canAssignRoles" class="bg-white border border-gray-200 rounded-lg p-6 mb-8 shadow-sm">
       <h3 class="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
         <component :is="isEditing ? Pencil : UserPlus" class="w-4 h-4" />
         {{ isEditing ? 'Edit Contributor' : 'Invite New Contributor' }}
@@ -249,8 +269,9 @@
                 {{ role.name }}
               </span>
             </div>
-            <div class="pl-2 border-l border-gray-200 flex gap-2">
+            <div v-if="canAssignRoles || canRemoveStaff" class="pl-2 border-l border-gray-200 flex gap-2">
               <button
+                v-if="canAssignRoles"
                 @click="handleEdit(contributor)"
                 class="text-gray-400 hover:text-indigo-600 p-2 rounded-full hover:bg-indigo-50 transition-colors"
                 title="Edit"
@@ -258,6 +279,7 @@
                 <Pencil class="w-4 h-4" />
               </button>
               <button
+                v-if="canRemoveStaff"
                 @click="removeContributor(contributor.user.id)"
                 class="text-gray-400 hover:text-red-600 p-2 rounded-full hover:bg-red-50 transition-colors"
                 title="Remove"

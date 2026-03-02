@@ -1,7 +1,9 @@
 <script setup>
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { courseService } from '../../services/courseService'
+  import { useAuthStore } from '../../stores/auth'
+  import { Policy } from '../../policies'
 
   const route = useRoute()
   const router = useRouter()
@@ -11,11 +13,28 @@
   const loading = ref(true)
   const saving = ref(false)
 
+  const userPermissions = ref([])
+  const courseRoles = ref([])
+
+  const authStore = useAuthStore()
+
+  const policyContext = computed(() => ({
+    isRealmAdmin: authStore.isAdmin,
+    courseRoles: courseRoles.value,
+  }))
+
+  const canUpdate = computed(() => Policy.Chapter.canUpdate(userPermissions.value, policyContext.value))
+
   const loadChapter = async () => {
     loading.value = true
     try {
       const response = await courseService.getChapter(moduleId, chapterId)
       if (response.data) chapter.value = response.data
+      
+      if (response.meta) {
+        if (response.meta.permissions) userPermissions.value = response.meta.permissions
+        if (response.meta.course_roles) courseRoles.value = response.meta.course_roles
+      }
     } catch (e) {
       console.error('Failed to load chapter', e)
     }
@@ -25,6 +44,7 @@
   onMounted(loadChapter)
 
   const save = async () => {
+    if (!canUpdate.value) return
     saving.value = true
     try {
       await courseService.updateChapter(courseId, moduleId, chapterId, {
@@ -46,6 +66,7 @@
   }
 
   const togglePublish = async () => {
+    if (!canUpdate.value) return
     chapter.value.status = chapter.value.status === 'published' ? 'draft' : 'published'
     await save()
   }
@@ -78,7 +99,8 @@
         <input
           v-model="chapter.title"
           type="text"
-          class="text-lg font-medium text-gray-900 border-none focus:ring-0 placeholder-gray-400"
+          :disabled="!canUpdate"
+          class="text-lg font-medium text-gray-900 border-none focus:ring-0 placeholder-gray-400 disabled:bg-gray-50"
           placeholder="Chapter Title"
         />
         <span
@@ -92,7 +114,7 @@
           {{ chapter.status }}
         </span>
       </div>
-      <div class="flex items-center gap-3">
+      <div v-if="canUpdate" class="flex items-center gap-3">
         <span class="text-sm text-gray-400" v-if="saving">Saving...</span>
         <button
           @click="save"
@@ -117,6 +139,7 @@
           class="w-full max-w-4xl bg-white shadow-sm rounded-lg min-h-[calc(100vh-160px)] flex flex-col border border-gray-200"
         >
           <QuillEditor
+            v-if="canUpdate"
             v-model:content="chapter.content"
             contentType="html"
             theme="snow"
@@ -124,6 +147,7 @@
             placeholder="Start writing your chapter content here..."
             class="flex-1 flex flex-col prose-lms max-w-none"
           />
+          <div v-else class="flex-1 flex flex-col prose-lms max-w-none p-4 mt-12 bg-gray-50 text-gray-700" v-html="chapter.content"></div>
         </div>
       </div>
 
